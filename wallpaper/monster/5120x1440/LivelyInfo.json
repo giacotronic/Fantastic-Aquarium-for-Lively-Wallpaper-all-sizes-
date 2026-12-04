@@ -1,0 +1,14 @@
+{
+ "AppVersion": "2.2.1.0",
+ "Title": "Monster Aquarium (5120 x 1440)",
+ "Thumbnail": "thumbnail.jpg",
+ "Preview": "preview.gif",
+ "Desc": "Live simulated deep-sea monster aquarium for 32:9 screens, 5120 x 1440 (Dual QHD): four ranks of predators and prey that hunt, flee, mate and raise their young, at a calm pace with one hunt at a time. No video.",
+ "Author": "giacotronic",
+ "License": "LICENSE.txt",
+ "Contact": "https://github.com/giacotronic/Fantastic-Aquarium-for-Lively-Wallpaper",
+ "Type": 1,
+ "FileName": "index.html",
+ "Arguments": null,
+ "IsAbsolutePath": false
+}

@@ -1,3 +1,15 @@
+# Release 2.0 — Monster Aquarium
+
+## Deutsch
+- Neu: Monster Aquarium in 5120 × 1440 (DQHD) und 3840 × 1080, eine fantastische Tiefsee mit vier Rangstufen aus Räubern und Beute.
+- Jagd, Verteidigung, Balz, Gelege und Aufzucht werden live simuliert, in ruhigem Rhythmus mit rund 36 Tieren und immer nur einer Jagd.
+- Neuer Regler *Tempo* in Lively.
+
+## English
+- New: Monster Aquarium at 5120 × 1440 (DQHD) and 3840 × 1080, a fantasy deep sea with four ranks of predators and prey.
+- Hunting, defence, courtship, clutches and rearing are simulated live, at a calm pace with about 36 animals and one hunt at a time.
+- New *tempo* slider in Lively.
+
 # Release 1.2 — Aquarium
 
 ## Deutsch

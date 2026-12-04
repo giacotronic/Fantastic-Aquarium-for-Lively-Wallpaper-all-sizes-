@@ -4,8 +4,8 @@ Aquarium — License / Lizenz
 1) Program code (HTML, JavaScript, shaders in index.html and the scripts in src/):
    MIT License, see part A.
 
-2) Images (fish photographs and their adaptations, rendered landscape, preview
-   images and animations): Creative Commons Attribution-ShareAlike 4.0
+2) Images (fish photographs and their adaptations, rendered creatures and
+   landscapes, preview images and animations): Creative Commons Attribution-ShareAlike 4.0
    International (CC BY-SA 4.0), see part B. Original photographers and the
    licences of the source photos are listed in CREDITS.md and inside the wallpaper.
 

@@ -1,0 +1,20 @@
+{
+ "tempo": {
+  "type": "slider",
+  "text": "Tempo (%)",
+  "value": 100,
+  "min": 40,
+  "max": 150,
+  "step": 5
+ },
+ "night": {
+  "type": "checkbox",
+  "text": "Nachtlicht / Night light",
+  "value": false
+ },
+ "credits": {
+  "type": "checkbox",
+  "text": "Info anzeigen / Show info",
+  "value": false
+ }
+}

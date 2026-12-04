@@ -1,5 +1,12 @@
 # Bildnachweise / Credits
 
+## Monster Aquarium
+Alle Kreaturen und die Landschaft sind eigene 3D-Modelle, prozedural erzeugt und mit Blender (Cycles) gerendert; Fotos wurden nicht verwendet. Texturen: [ambientCG](https://ambientcg.com) (CC0 1.0): Rock030, Rock051, Bark012, Gravel023, Gravel040. Bilder: CC BY-SA 4.0.
+
+All creatures and the landscape are original 3D models, built procedurally and path traced with Blender (Cycles); no photographs were used. Textures: ambientCG (CC0 1.0). Images: CC BY-SA 4.0.
+
+Die folgenden Fotonachweise gelten für das Süßwasseraquarium. / The photo credits below apply to the freshwater Aquarium.
+
 ## Fischfotos / Fish photographs (Wikimedia Commons)
 
 | Sprite | Original | Urheber / Author | Lizenz des Originals / Source licence |
