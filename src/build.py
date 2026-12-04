@@ -3,9 +3,12 @@ from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0,HERE)
 from comp import load, water, fogged, over, O
-# usage: python3 build.py [width]   (3840 or 5120; height follows 32:9)
+# usage: python3 build.py [3840|5120|1920]   (3840/5120 are 32:9, 1920 is 16:9)
 W=int(sys.argv[1]) if len(sys.argv)>1 else 3840
-H=W*9//32; K=W/3840; BIG=W>3840
+WIDE=W!=1920
+H=W*9//32 if WIDE else W*9//16
+# K: pixels per scene unit relative to the 3840 render (320 px per unit)
+K=(W/(12 if WIDE else 7.2))/320; BIG=W>3840; SPRITES='3840x1080' if not WIDE else f'{W}x{H}'
 def b64(im,fmt,**kw):
     b=io.BytesIO(); im.save(b,fmt,**kw); print(fmt,im.size,len(b.getvalue())//1024,'kB')
     return f'data:image/{fmt.lower()};base64,'+base64.b64encode(b.getvalue()).decode()
@@ -52,7 +55,7 @@ names=['ang1','ang2','ang3','card1','card2','card3','card4','card5','rum1','rum2
 S=4096 if BIG else 2048; atlas=Image.new('RGBA',(S,S)); thick=np.zeros((S,S),np.float32); sprites={}
 x=y=8; rowh=0
 for n in names:
-    im=Image.open(f'{HERE}/sprites/{W}x{H}/{n}.png').convert('RGBA'); w,h=im.size
+    im=Image.open(f'{HERE}/sprites/{SPRITES}/{n}.png').convert('RGBA'); w,h=im.size
     if x+w+16>S: x=8; y+=rowh+24; rowh=0
     assert y+h<S
     atlas.paste(im,(x,y))
@@ -84,5 +87,5 @@ for f in dict.fromkeys(src.values()):
     md.append(f'| `{used}` | [{t}]({m["page"].replace("(","%28").replace(")","%29")}) | {m["author"]} | [{m["lic"]}]({LIC[m["lic"]]}) |')
 cred=('<b>Bildnachweise / Credits</b><br>Fischfotos von Wikimedia Commons. Änderungen: freigestellt, gespiegelt, teils gedreht, skaliert, Ränder retuschiert, in der Simulation verformt und farblich angepasst. Die bearbeiteten Fischbilder stehen unter '+A_(LIC['CC BY-SA 4.0'],'CC BY-SA 4.0')+'.<ul>'+''.join(rows)+'</ul>Texturen: '+A_('https://ambientcg.com','ambientCG')+' ('+A_('https://creativecommons.org/publicdomain/zero/1.0/','CC0 1.0')+'). Landschaft gerendert mit Blender Cycles.')
 open(f'{HERE}/credits_rows.md','w').write('\n'.join(md)+'\n')
-s=open(f'{HERE}/app.html').read().replace('__WIDTH__',str(W)).replace('__HEIGHT__',str(H)).replace('__ASSETS__',json.dumps(A)).replace('__CREDITS__',cred)
+s=open(f'{HERE}/app.html').read().replace('__WIDTH__',str(W)).replace('__HEIGHT__',str(H)).replace('__RATIO__','32:9' if WIDE else '16:9').replace('__ASSETS__',json.dumps(A)).replace('__CREDITS__',cred)
 open(f'{HERE}/Aquarium_{W}x{H}.html','w').write(s); print('total',len(s)//1024,'kB')

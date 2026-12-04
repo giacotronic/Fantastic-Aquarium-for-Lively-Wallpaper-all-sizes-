@@ -8,7 +8,14 @@ import os
 HERE=os.path.dirname(os.path.abspath(__file__))
 S=bpy.context.scene
 T='/tmp/tex/'
-CAMD=18.0; CAMZ=2.05; FW=12.0; FH=FW*9/32
+# layout: 32:9 is the original composition; for 16:9 the same scene is arranged on a narrower, taller stage
+WIDE=W/H>2.5
+SX=1.0 if WIDE else 0.62      # horizontal spacing of the arrangement
+ZS=1.0 if WIDE else 1.17      # height of wood and planting
+RS=1.0 if WIDE else 0.84      # size of rocks and large plants
+NS=1.0 if WIDE else 0.74      # number of scattered objects
+CAMD=18.0; CAMZ=2.05 if WIDE else 2.46; FW=12.0 if WIDE else 7.2; FH=FW*H/W
+def num(n): return n if WIDE else max(1,int(round(n*NS)))
 
 def img(path,noncolor=False):
     i=bpy.data.images.load(path,check_existing=True)
@@ -103,13 +110,14 @@ def meshfrom(name,V,F,m,UV=None,vsw=None,smooth=True):
     me.materials.append(m); return me
 
 def ground_h(x,y):
-    h=0.30+0.15*max(-1,min(y,6.5))+0.55*math.exp(-((x+4.4)/1.9)**2)*max(0,min(1,y/3+0.2))+0.62*math.exp(-((x-4.7)/1.7)**2)*max(0,min(1,y/3+0.25))
+    u=x/SX
+    h=0.30+0.15*max(-1,min(y,6.5))+0.55*math.exp(-((u+4.4)/1.9)**2)*max(0,min(1,y/3+0.2))+0.62*math.exp(-((u-4.7)/1.7)**2)*max(0,min(1,y/3+0.25))
     h+=0.07*noise.noise(Vector((x*0.9,y*0.9,0.3)))+0.025*noise.noise(Vector((x*3.1,y*3.1,1.3)))
     return h
 def sandness(x,y):
     c=1.1+0.55*math.sin(y*1.05+0.4)+0.12*y
     w=1.75-0.27*y+0.35*noise.noise(Vector((x*1.3,y*1.7,5)))
-    return max(0,min(1,(w-abs(x-c))/0.16+0.5))
+    return max(0,min(1,(w-abs(x/SX-c))*(SX if WIDE else 0.72)/0.16+0.5))
 
 rockM=pbr('rock','Rock051',0.62,(0.70,0.64,0.55),0.74,1.0,0.8,0.95,algae=1.0)
 rockD=pbr('rockd','Rock030',0.75,(1.0,0.9,0.76),0.72,1.0,0.9,1.15,algae=0.95)
@@ -143,7 +151,7 @@ def substrate():
     at=me.attributes.new('sandf','FLOAT','POINT')
     for i,v in enumerate(V):
         x,y,_=v; c=1.1+0.55*math.sin(y*1.05+0.4)+0.12*y; w=1.75-0.27*y+0.35*noise.noise(Vector((x*1.3,y*1.7,5)))
-        at.data[i].value=max(0,min(1,(w-abs(x-c))/0.55+0.5))
+        at.data[i].value=max(0,min(1,(w-abs(x/SX-c))*(SX if WIDE else 0.72)/0.55+0.5))
     obj('ground',me,'hard')
 
 def rockmesh(seed,sub,m,rough=1.0):
@@ -166,6 +174,7 @@ def rockmesh(seed,sub,m,rough=1.0):
     me=bpy.data.meshes.new('rk'); bm.to_mesh(me); bm.free(); me.materials.append(m); return me
 
 def rock(x,y,sx,sy,sz,seed,m=None,tilt=0.0,sink=0.35):
+    x*=SX; sx*=RS; sy*=RS; sz*=RS
     me=rockmesh(seed,7 if max(sx,sz)>0.7 else 6,m or rockM)
     # bake scale into mesh so the texture keeps its size
     me.transform(Matrix.Diagonal((sx,sy,sz,1)))
@@ -200,6 +209,8 @@ def tube(pts,r0,r1,m,layer,seed,sides=34,rough=0.36):
 
 WOOD=[]
 def limb(pts,r0,r1,seed,twigs=3):
+    if not WIDE:
+        pts=[(x*0.66,y,z*ZS) for x,y,z in pts]; r0*=0.9
     path=tube(pts,r0,r1,woodM,'hard',seed); WOOD.append((path,r0,r1))
     r=random.Random(seed)
     for k in range(twigs):
@@ -330,15 +341,15 @@ def build():
     rock(0.15,4.3,0.5,0.4,0.42,31,rockD,0.2,0.25); rock(-0.75,4.0,0.28,0.3,0.22,32,rockM)
     # pebbles
     pm=[rockmesh(100+i,3,peb[i%3],0.7) for i in range(9)]
-    for i in range(3200):
-        x=random.uniform(-7,7); y=random.uniform(-1.4,4.5); s=sandness(x,y)
+    for i in range(num(3200)):
+        x=random.uniform(-7,7)*(1 if WIDE else 0.66); y=random.uniform(-1.4,4.5); s=sandness(x,y)
         edge=0.05<s<0.95
         if s>0.9 and random.random()<0.86: continue
         r=random.lognormvariate(math.log(0.025),0.45)*(1.9 if edge else 1)
         if random.random()<0.004: r*=3.5
         obj('p',random.choice(pm),'hard',(x,y,ground_h(x,y)-0.05*s+r*0.25),Euler((random.uniform(-.4,.4),random.uniform(-.4,.4),random.uniform(0,6.3))),(r*random.uniform(.8,1.5),r,r*random.uniform(.45,.8)))
-    for i in range(5000):
-        x=random.uniform(-3,5); y=random.uniform(-1.4,3.5)
+    for i in range(num(5000)):
+        x=random.uniform(-3,5)*SX; y=random.uniform(-1.4,3.5)
         r=random.lognormvariate(math.log(0.0085),0.5)
         obj('g',random.choice(pm),'hard',(x,y,ground_h(x,y)-0.05*sandness(x,y)+r*0.2),Euler((0,0,random.uniform(0,6.3))),(r*1.3,r,r*.7))
     # driftwood: main root rising from the left group, smaller one on the right
@@ -355,11 +366,11 @@ def build():
             p=path[i]+Vector((random.uniform(-.06,.06),random.uniform(-rr,rr*.2),rr*0.92))
             tuft(p,random.uniform(0.07,0.16),random.randint(160,340),mm,'hard',0,0.45)
     for (x,y,z) in [(-3.4,1.0,1.55),(-4.75,0.85,1.12),(3.7,1.35,1.82),(4.85,0.9,1.28),(-5.6,1.8,1.9),(5.65,2.0,2.0),(0.1,4.05,1.55)]:
-        tuft((x,y,z),0.2,260,mm,'hard',0,0.35)
+        tuft((x*SX,y,z if WIDE else z-0.1),0.2*RS,260,mm,'hard',0,0.35)
     # carpet plants
     cm=cache(lambda k:bladeleaf(carpet,0.065,0.050,0.15,0.25,'oval',0,4,6,k),6)
-    for i in range(2300):
-        x=random.uniform(-7,7); y=random.uniform(-1.2,2.6)
+    for i in range(num(2300)):
+        x=random.uniform(-7,7)*(1 if WIDE else 0.66); y=random.uniform(-1.2,2.6)
         if sandness(x,y)>0.08: continue
         v=noise.noise(Vector((x*0.8,y*1.1,9)))
         if v<-0.14: continue
@@ -368,15 +379,19 @@ def build():
             obj('c',random.choice(cm),'hard',(x+random.gauss(0,.055),y+random.gauss(0,.055),z+random.uniform(0,.065)),Euler((random.uniform(-.1,.65),random.uniform(-.4,.4),random.uniform(0,6.3))),(random.uniform(.6,1.15),)*3)
     # epiphytes (broad dark leaves)
     for (x,y,z,n) in [(-3.0,1.05,1.45,15),(-4.35,1.6,1.4,12),(-1.2,1.35,2.18,7),(3.15,0.95,1.35,13),(4.35,1.6,1.45,10),(-0.8,0.55,0.55,8),(2.3,0.9,0.5,9),(-5.35,0.75,0.65,10)]:
-        rosette(x,y,z,n,0.40,0.23,greenD,'mid',0.16,0.1,1.2)
+        if not WIDE:
+            z=z*ZS if (x,z)==(-1.2,2.18) else z-0.1
+            x*=0.66 if x==-1.2 else SX
+        rosette(x,y,z,n,0.40*RS,0.23*RS,greenD,'mid',0.16,0.1,1.2)
     # sword plants
-    rosette(-6.0,3.2,ground_h(-6,3.2),30,0.95,0.27,greenA,'mid',0.55,0.6,1.45)
-    rosette(2.35,3.7,ground_h(2.35,3.7),22,0.66,0.17,greenB,'mid',0.45,0.55,1.4)
+    rosette(-6.0*SX,3.2,ground_h(-6*SX,3.2),30,0.95*RS,0.27*RS,greenA,'mid',0.55,0.6,1.45)
+    rosette(2.35*SX,3.7,ground_h(2.35*SX,3.7),22,0.66*RS,0.17*RS,greenB,'mid',0.45,0.55,1.4)
     # foreground grass tufts
     for (x,y,n,a,b) in [(-5.9,0.0,55,0.25,0.75),(-2.2,0.1,30,0.15,0.4),(2.2,0.0,26,0.15,0.38),(5.8,-0.1,60,0.3,0.95),(-1.35,1.6,35,0.15,0.4),(3.0,2.1,35,0.2,0.5)]:
-        vallis(x,y,n,a,b,greenB,'mid',0.035,0.22)
+        vallis(x*SX,y,num(n),a,b,greenB,'mid',0.035,0.22 if WIDE else 0.17)
     # back planting: stem plant bushes
     def bush(x,y,n,h,m,kind,sx=0.4,sy=0.3,layer='back'):
+        x*=SX; h*=ZS; n=num(n); sx*=1 if WIDE else 0.75
         for i in range(n):
             dx=random.gauss(0,sx); bx=x+dx; by=y+random.gauss(0,sy)
             stemplant(bx,by,h*random.uniform(0.72,1.12)*max(0.6,1-0.18*(dx/sx)**2),m,kind,layer)
@@ -392,9 +407,8 @@ def build():
     bush(5.4,4.7,34,2.6,greenA,'needle',0.45)
     bush(3.1,2.75,15,0.95,red,'round',0.25)
     bush(6.8,3.0,22,1.7,olive,'big',0.35)
-    vallis(-6.7,4.6,60,2.2,4.2,greenA,'back',0.09,0.35)
-    vallis(6.6,4.6,75,2.2,4.3,greenB,'back',0.085,0.4)
-    vallis(2.0,5.2,16,1.2,2.2,greenA,'back',0.06,0.22)
+    for (x,y,n,a,b,m,w,sp) in [(-6.7,4.6,60,2.2,4.2,greenA,0.09,0.35),(6.6,4.6,75,2.2,4.3,greenB,0.085,0.4),(2.0,5.2,16,1.2,2.2,greenA,0.06,0.22)]:
+        vallis(x*SX,y,num(n),a*ZS,b*ZS,m,'back',w,sp if WIDE else sp*0.75)
     # distant soft planting
     for (x,y,n,h,m,k) in [(-7.2,7.4,40,3.0,greenA,'big'),(-4.6,6.8,40,2.8,olive,'round'),(-2.2,7.6,30,2.0,greenD,'big'),(2.9,7.2,34,2.5,greenA,'round'),(5.4,6.9,40,3.0,greenD,'big'),(7.6,7.5,30,3.1,olive,'needle'),(0.4,6.9,16,0.9,greenD,'round')]:
         bush(x,y,n,h,m,k,0.7,0.4,'far')
@@ -410,7 +424,7 @@ def light(kind,loc,rot,energy,color,**kw):
     o=bpy.data.objects.new('l',l); S.collection.objects.link(o); o.location=loc; o.rotation_euler=rot; return o
 light('SUN',(0,0,9),(math.radians(22),math.radians(-16),0),4.6,(1.0,0.95,0.85),angle=math.radians(7))
 for x,e in [(-4.0,150),(0.6,95),(4.2,130)]:
-    light('AREA',(x,0.7,4.7),(math.radians(16),0,0),e,(0.93,0.98,1.0),shape='RECTANGLE',size=1.5,size_y=0.8)
+    light('AREA',(x*SX,0.7,4.7 if WIDE else 5.2),(math.radians(16),0,0),e if WIDE else e*0.86,(0.93,0.98,1.0),shape='RECTANGLE',size=1.5 if WIDE else 1.15,size_y=0.8)
 light('AREA',(0,-4,2.5),(math.radians(88),0,0),55,(0.55,0.75,0.9),shape='RECTANGLE',size=14,size_y=2)
 light('AREA',(0,7.5,4.4),(math.radians(-50),0,0),190,(0.35,0.80,0.80),shape='RECTANGLE',size=15,size_y=1)
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True

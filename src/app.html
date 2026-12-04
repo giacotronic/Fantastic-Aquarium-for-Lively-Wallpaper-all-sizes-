@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aquarium 32:9 – __WIDTH__ × __HEIGHT__</title>
+<title>Aquarium __RATIO__ – __WIDTH__ × __HEIGHT__</title>
 <style>
 html,body{margin:0;height:100%;background:#041416;overflow:hidden}
 canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:block}
@@ -21,7 +21,10 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
 <script>
 "use strict";
 const A=__ASSETS__;
-const FW=12,FH=FW*9/32,CAMD=18,CAMZ=2.05;
+/* layout: 32:9 (wide) or 16:9 */
+const WIDE=__WIDTH__/__HEIGHT__>2.5,AR=__WIDTH__/__HEIGHT__;
+const SX=WIDE?1:.6,ZS=WIDE?1:1.17,FS=WIDE?1:.9;
+const FW=WIDE?12:7.2,FH=FW/AR,CAMD=18,CAMZ=WIDE?2.05:2.46,TOP=WIDE?0:FH-3.375;
 const canvas=document.getElementById('c'),msg=document.getElementById('msg');
 const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'default',preserveDrawingBuffer:false});
 const params=new URLSearchParams(location.search);
@@ -31,7 +34,7 @@ if(!gl){msg.textContent='Dieser Browser unterstützt WebGL 2 nicht.';throw new E
 /* ---------- shaders ---------- */
 const COMMON=`
 precision highp float;
-const float FW=12.0, FH=3.375, CAMD=18.0, CAMZ=2.05;
+const float FW=${FW.toFixed(4)}, FH=${FH.toFixed(4)}, CAMD=18.0, CAMZ=${CAMZ.toFixed(4)}, SX=${SX.toFixed(4)};
 uniform float uT, uNight;
 vec3 waterCol(vec2 uv){ float y=1.0-uv.y;
  vec3 c=mix(vec3(.40,.66,.62),vec3(.20,.47,.47),clamp(y/.16,0.,1.));
@@ -116,7 +119,7 @@ void main(){
  col+=vec3(.20,.33,.28)*sh*pow(uv.y,1.7)*.55;
  /* water surface seen from below */
  float top=smoothstep(.935,1.0,uv.y);
- if(top>0.){ float k=caustic(vec2(uv.x*FW*.8+sin(uv.y*40.+uT)*.08,(1.-uv.y)*42.));
+ if(top>0.){ float k=caustic(vec2(uv.x*FW*.8+sin(uv.y*40.+uT)*.08,(1.-uv.y)*(FH*12.444)));
    col=mix(col,vec3(.45,.68,.62),top*top*.35)+vec3(.55,.75,.68)*k*top*.28; }
  o=vec4(col,1);
 }`;
@@ -163,7 +166,7 @@ void main(){
  float v=vLocal.y;
  /* light from above, rounded flank */
  float shade=mix(1.12,.80,smoothstep(.15,.9,v))*(.80+.20*sqrt(vFlank+.15));
- float lamp=.86+.20*exp(-pow((vW.x+4.)/1.8,2.))+.14*exp(-pow((vW.x-4.2)/1.8,2.))+.07*exp(-pow((vW.x-.6)/1.6,2.));
+ float lx0=vW.x/SX; float lamp=.86+.20*exp(-pow((lx0+4.)/1.8,2.))+.14*exp(-pow((lx0-4.2)/1.8,2.))+.07*exp(-pow((lx0-.6)/1.6,2.));
  float hgt=mix(.80,1.07,smoothstep(.6,2.9,vW.z));
  c*=shade*lamp*hgt*uBright;
  /* structural colour of the blue stripe flashes with the viewing angle */
@@ -241,17 +244,19 @@ const SPECIES={
  ang:{sprites:['ang1','ang2','ang3'],n:3,len:[0,0],speed:.27,thick:.050,fil:1,
    box:{x:[-4.9,4.9],y:[.15,2.1],z:[1.35,2.45]},near:0,sep:1.9}
 };
-const ANGLEN={ang1:1.55,ang2:1.20,ang3:1.12};
+const ANGLEN={ang1:1.55*FS,ang2:1.20*FS,ang3:1.12*FS};
+if(!WIDE){SPECIES.card.n=28;SPECIES.rum.n=14;
+ for(const k in SPECIES){const S=SPECIES[k],b=S.box;b.x=b.x.map(v=>v*SX);b.z=[b.z[0],b.z[1]*ZS];if(k!=='ang')S.len=S.len.map(v=>v*.95)}}
 const fish=[],schools={};
 function newTarget(s,b){s.x=rr(b.x[0]*.8,b.x[1]*.8);s.y=rr(b.y[0]+.3,b.y[1]-.6);s.z=rr(b.z[0]+.2,b.z[1]-.25);s.t=rr(9,24)}
 function populate(){
- const start={card:{x:-1.2,y:.4,z:1.65,t:12},rum:{x:2.3,y:.5,z:1.5,t:16}};
+ const start={card:{x:-1.2*SX,y:.4,z:1.65*ZS,t:12},rum:{x:2.3*SX,y:.5,z:1.5*ZS,t:16}};
  for(const k in SPECIES){const S=SPECIES[k];
   if(k!=='ang')schools[k]=start[k];
   for(let i=0;i<S.n;i++){
    const spr=S.sprites[k==='ang'?i:i%S.sprites.length];
    const f={k,spr,len:k==='ang'?ANGLEN[spr]:rr(...S.len),phase:rr(0,6.28),burst:rr(0,2),cur:S.speed,bend:0,off:[rr(-1,1),rr(-1,1),rr(-1,1)]};
-   if(k==='ang'){const p=[[-.2,1.0,1.95],[3.5,.35,1.9],[-4.7,.5,2.0]][i];[f.x,f.y,f.z]=p;f.tg={t:rr(2,9),x:p[0]+rr(-2,2),y:p[1],z:p[2]};f.yaw=[0.08,Math.PI-.12,.15][i]}
+   if(k==='ang'){const p=[[-.2,1.0,1.95],[3.5,.35,1.9],[-4.7,.5,2.0]][i];[f.x,f.y,f.z]=p;f.x*=SX;f.z*=ZS;p[0]*=SX;p[2]*=ZS;f.tg={t:rr(2,9),x:p[0]+rr(-2,2),y:p[1],z:p[2]};f.yaw=[0.08,Math.PI-.12,.15][i]}
    else{const s=schools[k];f.x=s.x+f.off[0]*1.7;f.y=clamp(s.y+f.off[1]*.8,...S.box.y);f.z=clamp(s.z+f.off[2]*.5,...S.box.z);f.yaw=(k==='card'?0:Math.PI)+rr(-.35,.35)}
    f.pitch=0;fish.push(f)}}}
 let mouse=null;const food=[];
@@ -310,14 +315,14 @@ function step(dt,t){
 }
 /* ---------- particles, bubbles, food ---------- */
 const motes=[],bubbles=[];
-for(let i=0;i<420;i++)motes.push({x:rr(-7,7),y:rr(-1,5),z:rr(.2,3.5),s:rr(.006,.019)*(rnd()<.03?2:1),a:rr(.10,.42),p:rr(0,6.28)});
-const SRC={x:2.15,y:.95,z:.62};let bt=0,burstT=3;
+for(let i=0;i<(WIDE?420:300);i++)motes.push({x:rr(-7,7)*SX,y:rr(-1,5),z:rr(.2,3.5)*ZS,s:rr(.006,.019)*(rnd()<.03?2:1),a:rr(.10,.42),p:rr(0,6.28)});
+const SRC={x:2.15*SX,y:.95,z:.62};let bt=0,burstT=3;
 function particles(dt,t){
- for(const m of motes){m.x+=(.035*Math.sin(t*.21+m.p+m.z)+.018)*dt;m.z+=(.022*Math.sin(t*.33+m.p*2)-.006)*dt;if(m.x>7)m.x=-7;if(m.z<.15)m.z=3.5}
+ for(const m of motes){m.x+=(.035*Math.sin(t*.21+m.p+m.z)+.018)*dt;m.z+=(.022*Math.sin(t*.33+m.p*2)-.006)*dt;if(m.x>7*SX)m.x=-7*SX;if(m.z<.15)m.z=3.5*ZS}
  burstT-=dt;if(burstT<-5)burstT=rr(2,7);
  bt-=dt;if(bt<0){bt=burstT<0?rr(.07,.2):rr(.7,2.4);bubbles.push({x:SRC.x+rr(-.03,.03),y:SRC.y,z:SRC.z,s:rr(.018,.058),p:rr(0,6.28),age:0})}
- for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.age+=dt;b.z+=dt*(.42+b.s*8)*Math.min(1,.35+b.age);b.x+=Math.sin(b.age*7+b.p)*.11*dt*Math.min(1,b.age);if(b.z>3.6)bubbles.splice(i,1)}
- for(let i=food.length-1;i>=0;i--){const p=food[i];p.life-=dt;p.z-=dt*(p.z>3.0?.5:.13);p.x+=Math.sin(t*2+p.p)*.05*dt;if(p.life<=0||p.z<.65)food.splice(i,1)}
+ for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.age+=dt;b.z+=dt*(.42+b.s*8)*Math.min(1,.35+b.age);b.x+=Math.sin(b.age*7+b.p)*.11*dt*Math.min(1,b.age);if(b.z>3.6+TOP)bubbles.splice(i,1)}
+ for(let i=food.length-1;i>=0;i--){const p=food[i];p.life-=dt;p.z-=dt*(p.z>3.0+TOP?.5:.13);p.x+=Math.sin(t*2+p.p)*.05*dt;if(p.life<=0||p.z<.65)food.splice(i,1)}
 }
 /* ---------- setup ---------- */
 /* Lively may send saved settings before the images are ready */
@@ -348,9 +353,9 @@ async function main(){
  /* scene target */
  const rt=gl.createTexture(),fb=gl.createFramebuffer();let W=0,H=0;
  function resize(){
-  const dpr=window.devicePixelRatio||1,ww=innerWidth,wh=innerHeight,cw=Math.max(ww,wh*32/9),ch=cw*9/32;
+  const dpr=window.devicePixelRatio||1,ww=innerWidth,wh=innerHeight,cw=Math.max(ww,wh*AR),ch=cw/AR;
   canvas.style.width=cw+'px';canvas.style.height=ch+'px';
-  const w=Math.round(Math.min(cw*dpr,+params.get('width')||__WIDTH__)),h=Math.round(w*9/32);
+  const w=Math.round(Math.min(cw*dpr,+params.get('width')||__WIDTH__)),h=Math.round(w/AR);
   if(w===W)return;W=canvas.width=w;H=canvas.height=h;
   gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,rt);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -394,7 +399,7 @@ async function main(){
  window.livelyWallpaperPlaybackChanged=s=>{try{paused=!!(typeof s==='string'?JSON.parse(s):s).IsPaused}catch(e){}};
  const toUv=e=>{const r=canvas.getBoundingClientRect();return{u:(e.clientX-r.left)/r.width,v:1-(e.clientY-r.top)/r.height}};
  addEventListener('pointermove',e=>{mouse={...toUv(e),t:T}});
- addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#info'))return;const p=toUv(e),y=rr(0,1),s=(CAMD+y)/CAMD,x=(p.u-.5)*FW*s,z=clamp(CAMZ+(p.v*FH-CAMZ)*s,1,3.3);
+ addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#info'))return;const p=toUv(e),y=rr(0,1),s=(CAMD+y)/CAMD,x=(p.u-.5)*FW*s,z=clamp(CAMZ+(p.v*FH-CAMZ)*s,1,3.3+TOP);
   for(let i=0;i<9&&food.length<60;i++)food.push({x:x+rr(-.25,.25),y:y+rr(-.25,.25),z:z+rr(-.12,.12),life:rr(9,16),p:rr(0,6.28)})});
  const info=document.getElementById('info');
  addEventListener('keydown',e=>{const k=e.key.toLowerCase();

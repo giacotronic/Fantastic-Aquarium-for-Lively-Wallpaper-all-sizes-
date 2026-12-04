@@ -1,0 +1,4 @@
+{
+  "night": { "type": "checkbox", "text": "Nachtlicht / Night light", "value": false },
+  "credits": { "type": "checkbox", "text": "Bildnachweise anzeigen / Show credits", "value": false }
+}

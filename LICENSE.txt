@@ -1,4 +1,4 @@
-Aquarium 32:9 — License / Lizenz
+Aquarium — License / Lizenz
 ================================
 
 1) Program code (HTML, JavaScript, shaders in index.html and the scripts in src/):

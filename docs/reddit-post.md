@@ -3,12 +3,12 @@
 Check the subreddit rules before posting. Post only after the repository has been renamed and made public.
 
 ## Title
-Photorealistic 32:9 aquarium wallpaper, simulated in real time (no video) – 5120×1440 and 3840×1080
+Photorealistic aquarium wallpaper, simulated in real time (no video) – 32:9 and 16:9
 
 ## Body
-I made a planted freshwater aquarium for super-ultrawide screens. It is not a video: the fish school, dart and glide in real time (WebGL 2), plants sway, light ripples over the sand, and a click drops food.
+I made a planted freshwater aquarium for super-ultrawide and regular 16:9 screens. It is not a video: the fish school, dart and glide in real time (WebGL 2), plants sway, light ripples over the sand, and a click drops food.
 
-- Two versions: 5120 × 1440 Dual QHD (DQHD) and 3840 × 1080 (Dual Full HD)
+- Three versions: 5120 × 1440 Dual QHD (DQHD) and 3840 × 1080 for 32:9, 1920 × 1080 for 16:9
 - Cardinal tetras, rummy-nose tetras and angelfish based on real photographs
 - Path-traced landscape
 - Night light switch in Lively's Customise panel
@@ -16,6 +16,6 @@ I made a planted freshwater aquarium for super-ultrawide screens. It is not a vi
 
 Download: https://github.com/giacotronic/Aquarium-32x9-for-Lively-Wallpaper
 
-Made for 32:9; other aspect ratios are cropped. I'd be glad to hear how it performs on your hardware.
+Other aspect ratios are cropped. I'd be glad to hear how it performs on your hardware.
 
-**Attach:** docs/preview.gif
+**Attach:** docs/preview.gif and docs/preview-16x9.gif

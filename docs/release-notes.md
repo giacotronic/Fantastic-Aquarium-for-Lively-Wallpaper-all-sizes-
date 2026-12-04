@@ -1,4 +1,12 @@
-# Release 1.1 — Aquarium 32:9
+# Release 1.2 — Aquarium
+
+## Deutsch
+- Neu: Version für 16:9-Bildschirme in 1920 × 1080 mit neu angeordneter Landschaft.
+
+## English
+- New: 16:9 version at 1920 × 1080 with a rearranged landscape.
+
+# Release 1.1
 
 ## Deutsch
 - Neu: Version für 5120 × 1440 (Dual QHD, DQHD) neben der Version für 3840 × 1080.
