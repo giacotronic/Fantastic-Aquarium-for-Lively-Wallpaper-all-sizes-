@@ -1,6 +1,6 @@
 # Reddit post for r/LivelyWallpaper
 
-Check the subreddit rules before posting. Post only after the repository has been renamed and made public.
+Check the subreddit rules before posting. Post only after the repository has been made public.
 
 ## Title
 Photorealistic aquarium wallpaper, simulated in real time (no video) – 32:9 and 16:9
@@ -14,7 +14,7 @@ I made a planted freshwater aquarium for super-ultrawide and regular 16:9 screen
 - Night light switch in Lively's Customise panel
 - Free, open source (code MIT, images CC BY-SA 4.0)
 
-Download: https://github.com/giacotronic/Fantastic-Aquarium-for-Lively-Wallpaper
+Download: https://github.com/giacotronic/Fantastic-Aquarium-for-Lively-Wallpaper-all-sizes-
 
 Other aspect ratios are cropped. I'd be glad to hear how it performs on your hardware.
 
@@ -35,7 +35,7 @@ A fantasy deep-sea tank for super-ultrawide screens. Everything is simulated liv
 - Tempo slider and night light in Lively's Customise panel
 - Free, open source (code MIT, images CC BY-SA 4.0)
 
-Download: https://github.com/giacotronic/Fantastic-Aquarium-for-Lively-Wallpaper
+Download: https://github.com/giacotronic/Fantastic-Aquarium-for-Lively-Wallpaper-all-sizes-
 
 I'd be glad to hear how it performs on your hardware.
 
