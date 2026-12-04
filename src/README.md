@@ -47,4 +47,14 @@ cd ..
 python3 build.py 5120          # oder / or 3840
 node test_ecosystem.js 60 3    # Minuten, Durchläufe / minutes, runs
 ```
-Die Brutplätze in `ecosystem.js` sind auf diese Landschaft abgestimmt. / The nest sites in `ecosystem.js` match this particular landscape.
+16:9 (eigene Komposition, Ausgabe nach `scene/out16/`; die Kreaturen werden mitbenutzt) / 16:9 (its own composition, written to `scene/out16/`; creature renders are shared):
+```
+cd scene
+python3 monster_scene.py -- 1280 720 12 hard,far,back,mid data
+python3 monster_scene.py -- 1280 720 12 hard,far,back,mid glow
+python3 monster_scene.py -- 2560 1440 40 mid,hard,back,far beauty
+cd ..
+python3 build.py 1920
+node test_ecosystem.js 60 3 tall
+```
+Die Brutplätze in `ecosystem.js` sind auf diese beiden Landschaften abgestimmt. / The nest sites in `ecosystem.js` match these two landscapes.

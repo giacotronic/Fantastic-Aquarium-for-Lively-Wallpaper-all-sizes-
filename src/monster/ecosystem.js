@@ -1,5 +1,5 @@
 /* Monster Aquarium – the living system (pure logic, no DOM). Runs in the page and in Node. */
-function createEcosystem(seed0){
+function createEcosystem(seed0,layout){
 "use strict";
 let seed=(seed0>>>0)||20261204;
 const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
@@ -22,7 +22,18 @@ const SP={
  horror:{lvl:4,keep:1,n:1 ,min:1 ,max:2 ,len:[1.92,2.08],cruise:.28,sprint:2.4 ,turn:1.7,dodge:0  ,life:[700,1100],clutch:[1,2],care:60,grow:95,incub:[22,30],hr:[.15,2.3],meal:1.6,col:[1.0,.3,.7],
          eats:{blade:.9,maw:.9,squid:.8,puffer:.35,prism:.3},sight:7.0,stamina:4.0,hunger:80,reach:.048,digest:[16,30]}
 };
-const NEST={ /* spawning grounds on rocks and coral of the rendered landscape: x, depth, height */
+/* ---------- the two tanks ----------
+   wide: 32:9, 12 x 3.375 units. tall: 16:9, 8 x 4.5 units - narrower, so the animals are a little
+   smaller and fewer, and large fish separate vertically as well as sideways */
+const WORLDS={
+ wide:{size:1,pace:1,pop:{},
+  humps:[[.55,-4.4,1.9,.2],[.62,4.7,1.7,.25]],
+  spawnX:5,spawnZ:[1.1,2.6],xm:5.95,top:3.28,mid:1.9,
+  schools:[{x:-1.6,y:.7,z:1.9},{x:2.0,y:1.1,z:1.6}],schoolX:4.3,schoolZ:[1.15,2.55],
+  shrimp0:[-4.6,9.2],squid0:[-4.5,9],squidZ:[1.6,2.7],horror0:[-3.4,.55,1.9],maw0:[[3.6,1.2,1.75,3.05],[-1.2,1.9,1.25,.1]],
+  shrimpX:5.5,shrimpStep:2.2,roamX:5,roamStep:5,roamZ:[1.0,2.75],bigX:[-4.6,9.2],bigZ:[1.1,2.65],sideX:2.7,sideZ:[1.35,2.65],farGoal:4,
+  fade:5.5,out:7,enter:6.1,enterZ:[1.4,2.5],visit:6.9,visitZ:[1.6,2.2],welcome:3,welcomeZ:[1.3,2.3],foodTop:3,
+  NEST:{ /* spawning grounds on rocks and coral of the rendered landscape: x, depth, height */
  prism  :[[-1.51,0.21,0.49],[3.13,0.71,0.85],[-0.08,0.52,0.6]],
  shrimp :[[0.32,0.33,0.43],[-3.78,0.33,0.69],[1.56,0.21,0.36]],
  puffer :[[2.08,0.58,0.81],[-0.55,1.27,0.78],[-5.18,0.39,1.13]],
@@ -30,20 +41,42 @@ const NEST={ /* spawning grounds on rocks and coral of the rendered landscape: x
  blade  :[[2.42,0.96,1.24],[-2.14,0.39,0.52],[-0.91,0.77,0.57]],
  maw    :[[-3.63,1.21,1.38],[5.7,0.96,1.49]],
  horror :[[4.15,0.64,1.38],[-4.64,1.08,1.34]]
+},
+  /* crevices where small prey can vanish (the depth places them behind rock, skull or coral) */
+  REFUGE:[[-4.55,2.0,1.05],[-3.35,1.8,.86],[-5.55,1.15,.80],[-2.45,1.05,.62],[2.35,1.2,.72],[3.45,1.75,1.05],[4.35,.75,.78],[5.75,1.7,1.15],[-.35,4.4,1.05]]},
+ tall:{size:.86,pace:.9,pop:{prism:{n:10,min:7,max:13},shrimp:{n:3,min:2,max:4},puffer:{n:2,min:1,max:3},squid:{n:2,min:2,max:3}},
+  humps:[[.55,-2.933,1.267,.2],[.62,3.133,1.133,.25]],
+  spawnX:3.3,spawnZ:[1.2,3.5],xm:3.97,top:4.36,mid:2.4,
+  schools:[{x:-1.1,y:.7,z:2.8},{x:1.3,y:1.1,z:1.9}],schoolX:2.8,schoolZ:[1.3,3.5],
+  shrimp0:[-3.1,6.2],squid0:[-3,6],squidZ:[1.9,3.6],horror0:[-1.9,.55,2.9],maw0:[[2.2,1.2,3.1,3.05],[-.7,1.7,1.35,.1]],
+  shrimpX:3.6,shrimpStep:1.8,roamX:3.35,roamStep:3.4,roamZ:[1.0,3.75],bigX:[-3.0,6.0],bigZ:[1.15,3.7],sideX:.9,sideZ:[1.35,3.7],farGoal:2.8,
+  fade:3.7,out:5.2,enter:4.35,enterZ:[1.6,3.4],visit:4.9,visitZ:[2.0,3.2],welcome:2,welcomeZ:[1.5,3.3],foodTop:4.1,
+  NEST:{
+ prism  :[[-1.3,0.58,0.76],[2.05,0.71,0.9],[-0.06,0.52,0.61]],
+ shrimp :[[0.2,0.39,0.43],[-2.6,0.02,0.71],[1.07,0.39,0.69]],
+ puffer :[[1.22,0.96,1.18],[-0.41,1.27,0.77],[-3.52,0.46,1.12]],
+ squid  :[[-1.67,0.39,0.73],[3.51,0.58,1.56],[0.61,0.96,0.55]],
+ blade  :[[1.57,0.96,1.39],[-1.15,0.21,0.48],[-0.45,0.33,0.46]],
+ maw    :[[-2.77,0.9,1.24],[3.39,0.9,0.87]],
+ horror :[[2.71,0.27,0.96],[-3.13,-0.05,0.97]]
+},
+  REFUGE:[[-3.05,2.0,1.05],[-2.08,1.8,.86],[-3.78,1.15,.8],[-1.55,1.05,.6],[1.12,1.15,.68],[2.1,1.72,.95],[2.72,.75,.74],[3.92,1.7,1.12],[-.3,4.4,1.05]]}
 };
-/* crevices where small prey can vanish (the depth places them behind rock, skull or coral) */
-const REFUGE=[[-4.55,2.0,1.05],[-3.35,1.8,.86],[-5.55,1.15,.80],[-2.45,1.05,.62],[2.35,1.2,.72],[3.45,1.75,1.05],[4.35,.75,.78],[5.75,1.7,1.15],[-.35,4.4,1.05]];
+const W=WORLDS[layout]||WORLDS.wide,TALL=W===WORLDS.tall;
+for(const k in SP){const S=SP[k];Object.assign(S,W.pop[k]);
+ if(W.size!==1){S.len=S.len.map(v=>v*W.size);S.cruise*=W.pace;S.sprint*=W.pace}}
+const NEST=W.NEST,REFUGE=W.REFUGE;
 
 const fish=[],clutches=[],pairs=[],scraps=[],food=[],fx=[];
 const stats={t:0,targets:{},hunts:{},catches:{},eaten:{},births:{},immigr:{},aged:{},spat:0,ink:0,courtships:0,eggsEaten:0,hatched:0};
 const inc=(o,k,n=1)=>{o[k]=(o[k]||0)+n};
 let T=0,uid=0,huntCalm=6,wasHunting=false,nextLove=6,visitT=rr(55,90),lastHunter=null;
 
-const floorH=(x,y)=>.3+.15*clamp(y,-1,6.5)+.55*Math.exp(-(((x+4.4)/1.9)**2))*clamp(y/3+.2,0,1)+.62*Math.exp(-(((x-4.7)/1.7)**2))*clamp(y/3+.25,0,1);
+const floorH=(x,y)=>{let h=.3+.15*clamp(y,-1,6.5);for(const [a,c,w,o] of W.humps)h+=a*Math.exp(-(((x-c)/w)**2))*clamp(y/3+o,0,1);return h};
 
 function make(k,o={}){
  const S=SP[k];
- const f={id:++uid,k,S,x:o.x??rr(-5,5),y:o.y??rr(.3,2.3),z:o.z??rr(1.1,2.6),yaw:o.yaw??(rnd()<.5?rr(-.3,.3):Math.PI+rr(-.3,.3)),pitch:0,
+ const f={id:++uid,k,S,x:o.x??rr(-W.spawnX,W.spawnX),y:o.y??rr(.3,2.3),z:o.z??rr(...W.spawnZ),yaw:o.yaw??(rnd()<.5?rr(-.3,.3):Math.PI+rr(-.3,.3)),pitch:0,
   full:rr(S.len[0],S.len[1]),len:0,growth:o.growth??1,age:o.age??0,life:rr(S.life[0],S.life[1]),v:S.cruise,
   hunger:rr(.1,.6),state:'roam',st:0,target:null,threat:null,phase:rr(0,6.3),amp:.03,bend:0,jaw:0,jawGoal:0,
   puff:0,flash:0,love:0,alpha:o.alpha??1,off:[rr(-1,1),rr(-1,1),rr(-1,1)],roamT:0,goal:null,cool:rr(0,4),flick:0,inkCool:rr(0,5),mate:rr(8,50),
@@ -57,17 +90,17 @@ const alive=f=>!f.gone&&f.state!=='dead'&&f.state!=='eaten'&&f.state!=='held';
 const count=k=>{let n=0;for(const f of fish)if(f.k===k&&alive(f)&&f.state!=='leave')n++;return n};
 const eggsOf=k=>{let n=0;for(const c of clutches)if(c.k===k)n+=c.n;return n};
 
-const schools=[{x:-1.6,y:.7,z:1.9,t:0},{x:2.0,y:1.1,z:1.6,t:5}];
+const schools=W.schools.map((s,i)=>({...s,t:i*5}));
 
 function populate(){
  for(const k in SP){const S=SP[k];
   for(let i=0;i<S.n;i++){
    const o={age:rr(0,S.life[0]*.5)};
    if(k==='prism'){const c=schools[0];o.x=c.x+rr(-1.1,1.1);o.z=c.z+rr(-.45,.45);o.y=c.y+rr(-.35,.45)}
-   if(k==='shrimp'){o.x=-4.6+9.2*(i+rr(.2,.8))/S.n;o.y=rr(-.1,1.2);o.z=floorH(o.x,o.y)+rr(.15,.6)}
-   if(k==='squid'){o.x=-4.5+9*(i+rr(.2,.8))/S.n;o.z=rr(1.6,2.7)}
-   if(k==='horror'){o.x=-3.4;o.y=.55;o.z=1.9;o.yaw=.05}
-   if(k==='maw'){o.x=i?-1.2:3.6;o.y=i?1.9:1.2;o.z=i?1.25:1.75;o.yaw=i?.1:3.05}
+   if(k==='shrimp'){o.x=W.shrimp0[0]+W.shrimp0[1]*(i+rr(.2,.8))/S.n;o.y=rr(-.1,1.2);o.z=floorH(o.x,o.y)+rr(.15,.6)}
+   if(k==='squid'){o.x=W.squid0[0]+W.squid0[1]*(i+rr(.2,.8))/S.n;o.z=rr(...W.squidZ)}
+   if(k==='horror'){[o.x,o.y,o.z]=W.horror0;o.yaw=.05}
+   if(k==='maw'){[o.x,o.y,o.z,o.yaw]=W.maw0[i?1:0]}
    const f=make(k,o);if(S.keep)f.resident=true;
   }
  }
@@ -99,7 +132,7 @@ function layEggs(k,site,n,guard,incub){
  const S=SP[k];
  const c={k,x:site[0]+rr(-.08,.08),y:site[1],z:site[2],site,n,t:incub??rr(S.incub[0],S.incub[1]),total:0,age:0,guard,eggs:[]};
  c.total=c.t;
- const r=k==='horror'?.065:k==='maw'?.052:k==='blade'?.045:k==='squid'?.042:.03;
+ const r=(k==='horror'?.065:k==='maw'?.052:k==='blade'?.045:k==='squid'?.042:.03)*W.size;
  for(let i=0;i<n*3;i++)c.eggs.push({dx:rr(-1,1)*r*3.2,dz:rr(-.6,1)*r*2.1,dy:rr(-.05,.05),r:r*rr(.8,1.15),p:rr(0,6.3)});
  clutches.push(c);
  if(guard){guard.state='guard';guard.st=0;guard.guard=c;guard.target=null}
@@ -241,7 +274,10 @@ function resume(f){
  f.state=f.parent&&f.careT>0?'follow':f.careT>0&&fish.some(j=>j.parent===f&&alive(j))?'tend':'roam';f.st=0}
 
 /* distance from x to the nearest large fish (or the place it is heading for) */
-function freeRoom(x,self){let m=6;for(const o of fish){if(o===self||!alive(o)||o.S.lvl<2||o.growth<.5||o.parent===self)continue;m=Math.min(m,Math.abs(x-o.x),o.goal?Math.abs(x-o.goal[0]):6)}return m}
+function freeRoom(x,self,z){let m=6;for(const o of fish){if(o===self||!alive(o)||o.S.lvl<2||o.growth<.5||o.parent===self)continue;
+ /* in the tall tank height counts too: one fish may patrol above another */
+ const up=TALL&&z!==undefined;
+ m=Math.min(m,up?Math.hypot(x-o.x,(z-o.z)*1.7):Math.abs(x-o.x),o.goal?(up?Math.hypot(x-o.goal[0],(z-o.goal[2])*1.7):Math.abs(x-o.goal[0])):6)}return m}
 
 /* ---------- one fish ---------- */
 function think(f,dt){
@@ -374,8 +410,8 @@ function think(f,dt){
    endHunt(f,rr(4,7));f.hunger=Math.max(0,f.hunger-.1);f.v=-.2}
   break}
  case 'leave':{ /* back out into the open sea */
-  const side=f.x>=0?1:-1;dx=side*2;dy=0;dz=(1.9-f.z)*.5;speed=S.cruise*2.1;turn=S.turn;
-  if(Math.abs(f.x)>5.5){f.alpha-=dt*1.4;if(f.alpha<=.02)f.gone=true}
+  const side=f.x>=0?1:-1;dx=side*2;dy=0;dz=(W.mid-f.z)*.5;speed=S.cruise*2.1;turn=S.turn;
+  if(Math.abs(f.x)>W.fade){f.alpha-=dt*1.4;if(f.alpha<=.02)f.gone=true}
   break}
  case 'court':{
   const p=f.pair;if(!p){f.state='roam';break}
@@ -431,13 +467,14 @@ function think(f,dt){
   }else{
    if(f.roamT<0||!f.goal||Math.hypot(f.goal[0]-f.x,f.goal[2]-f.z)<.4){
     f.roamT=rr(9,20);
-    if(f.k==='shrimp'){const x=clamp(f.x+rr(-2.2,2.2),-5.5,5.5),y=rr(-.2,1.5);f.goal=[x,y,floorH(x,y)+rr(.1,.75)]}
+    if(f.k==='shrimp'){const x=clamp(f.x+rr(-W.shrimpStep,W.shrimpStep),-W.shrimpX,W.shrimpX),y=rr(-.2,1.5);f.goal=[x,y,floorH(x,y)+rr(.1,.75)]}
     else if(f.S.lvl>1){ /* every large fish looks for a stretch of the tank that no other one claims */
-     let best=0,bs=-1e9;
-     for(let i=0;i<9;i++){const x=-4.6+9.2*(i+rnd())/9,sc=freeRoom(x,f)-Math.max(0,Math.abs(x-f.x)-4)*.35+rnd()*.5;if(sc>bs){bs=sc;best=x}}
+     let best=0,bz,bs=-1e9;
+     for(let i=0;i<9;i++){const x=W.bigX[0]+W.bigX[1]*(i+rnd())/9,z=TALL?rr(...W.bigZ):undefined,sc=freeRoom(x,f,z)-Math.max(0,Math.abs(x-f.x)-W.farGoal)*.35+rnd()*.5;if(sc>bs){bs=sc;best=x;bz=z}}
      /* at the sides rocks and crystals stand in the middle distance: stay in front of them there */
-     f.goal=Math.abs(best)>2.7?[best,rr(.15,.75),rr(1.35,2.65)]:[best,rr(S.hr[0]+.4,S.hr[1]-.5),rr(1.1,2.65)]}
-    else f.goal=[clamp(f.x+rr(-5,5),-5,5),rr(S.hr[0]+.3,S.hr[1]-.5),rr(1.0,2.75)];
+     const front=Math.abs(best)>W.sideX&&(!TALL||bz<2.5);
+     f.goal=front?[best,rr(.15,.75),bz??rr(...W.sideZ)]:[best,rr(S.hr[0]+.4,S.hr[1]-.5),bz??rr(...W.bigZ)]}
+    else f.goal=[clamp(f.x+rr(-W.roamStep,W.roamStep),-W.roamX,W.roamX),rr(S.hr[0]+.3,S.hr[1]-.5),rr(...W.roamZ)];
    }
    const g=f.goal;add(g[0]-f.x,g[1]-f.y,g[2]-f.z,1.5);
    speed=S.cruise*(young?.55:1)*(.8+.35*Math.sin(T*.5+f.id*2.1));
@@ -471,7 +508,7 @@ function think(f,dt){
  if(f.dodgeT>0&&f.dodgeDir){const v=f.dodgeDir;dx=v[0];dy=v[1]*.6;dz=v[2];speed=S.sprint*1.45;turn=S.turn*4;pitchMax=1.05}
 
  /* keep to the water: walls, floor, surface */
- const hl=f.len*.42,xm=5.95-hl*.55,zlo=floorH(f.x,f.y)+(f.k==='shrimp'?.08:f.len*.17+.06),zhi=3.28-f.len*.2,ylo=S.hr[0],yhi=S.hr[1];
+ const hl=f.len*.42,xm=W.xm-hl*.55,zlo=floorH(f.x,f.y)+(f.k==='shrimp'?.08:f.len*.17+.06),zhi=W.top-f.len*.2,ylo=S.hr[0],yhi=S.hr[1];
  if(f.state!=='hide'&&f.state!=='leave'&&!(f.state==='court'&&f.pair&&f.pair.phase==='dance')){
   const wall=(p,a,b,m)=>p<a+m?(a+m-p)/m:p>b-m?(b-m-p)/m:0;
   const urgent=f.state==='flee'||f.state==='chase'||f.state==='strike';
@@ -479,7 +516,7 @@ function think(f,dt){
   const wx=wall(f.x,-xm,xm,urgent?1.1:1.5),wz=wall(f.z,zlo,zhi,.45),wy=wall(f.y,ylo,yhi,.45);
   dx+=wx*2.6;dz+=wz*2.2;dy+=wy*1.7;
   /* cornered prey breaks away up or down instead of pressing against the glass */
-  if(f.state==='flee'&&Math.abs(wx)>.25)dz+=((f.z-(f.threat?f.threat.z:1.8))>=0&&f.z<zhi-.5?1.4:-1.4)*Math.abs(wx);
+  if(f.state==='flee'&&Math.abs(wx)>.25)dz+=((f.z-(f.threat?f.threat.z:W.mid-.1))>=0&&f.z<zhi-.5?1.4:-1.4)*Math.abs(wx);
  }
  /* do not swim through one another */
  if(f.state!=='court'&&f.state!=='strike'&&f.state!=='chew'){
@@ -498,7 +535,7 @@ function think(f,dt){
  f.v+=(speed*slow-f.v)*Math.min(1,dt*acc);
  const cp=Math.cos(f.pitch);
  f.x+=Math.cos(f.yaw)*cp*f.v*dt;f.y+=Math.sin(f.yaw)*cp*f.v*dt*.75;f.z+=Math.sin(f.pitch)*f.v*dt;
- if(f.state!=='hide'){const xl=f.state==='leave'||f.alpha<.95?7:xm+.25;f.x=clamp(f.x,-xl,xl);f.y=clamp(f.y,ylo-.1,yhi+.15);f.z=clamp(f.z,zlo-.12,zhi+.12)}
+ if(f.state!=='hide'){const xl=f.state==='leave'||f.alpha<.95?W.out:xm+.25;f.x=clamp(f.x,-xl,xl);f.y=clamp(f.y,ylo-.1,yhi+.15);f.z=clamp(f.z,zlo-.12,zhi+.12)}
  const rel=Math.max(0,f.v)/Math.max(.3,f.len);
  f.phase+=dt*(f.state==='held'?22:2.4+rel*7.5+(f.S.lvl===1?1.2:0));
  const amp=.018+.055*clamp(f.v/S.sprint,0,1)+(f.state==='court'?.02:0);
@@ -555,7 +592,7 @@ function director(dt){
  visitT-=dt;
  if(visitT<0){
   if(res&&giants.length===1&&!pairs.length&&isAdult(res)&&res.careT<=0&&(res.state==='roam'||res.state==='rest')&&!eggsOf('horror')){
-   const side=res.x>0?-1:1,y=rr(.6,1.5),v=make('horror',{x:side*6.9,y,z:rr(1.6,2.2),yaw:side<0?0:Math.PI,alpha:0,age:100});
+   const side=res.x>0?-1:1,y=rr(.6,1.5),v=make('horror',{x:side*W.visit,y,z:rr(...W.visitZ),yaw:side<0?0:Math.PI,alpha:0,age:100});
    v.visitor=true;v.hunger=0;
    const site=[...NEST.horror].sort((u,w)=>Math.abs(u[0]-res.x)-Math.abs(w[0]-res.x))[0];
    const p={k:'horror',a:res,b:v,site,t:0,phase:'meet',dur:9,ang:rr(0,6.3),sparkT:0};
@@ -567,7 +604,7 @@ function director(dt){
  for(const k in SP){const S=SP[k];
   const have=count(k)+eggsOf(k);
   if(have<S.min){S._wait=(S._wait??rr(6,14))-dt;
-   if(S._wait<0){S._wait=rr(14,28);const side=rnd()<.5?-1:1,y=rr(.4,2),f=make(k,{x:side*6.1,y,z:rr(1.4,2.5),yaw:side<0?0:Math.PI,alpha:0});f.hunger=.35;f.mate=rr(8,20);f.goal=[side*rr(0,3),y,rr(1.3,2.3)];f.roamT=9;if(k==='horror')f.resident=true;inc(stats.immigr,k)}}
+   if(S._wait<0){S._wait=rr(14,28);const side=rnd()<.5?-1:1,y=rr(.4,2),f=make(k,{x:side*W.enter,y,z:rr(...W.enterZ),yaw:side<0?0:Math.PI,alpha:0});f.hunger=.35;f.mate=rr(8,20);f.goal=[side*rr(0,W.welcome),y,rr(...W.welcomeZ)];f.roamT=9;if(k==='horror')f.resident=true;inc(stats.immigr,k)}}
   else S._wait=undefined;
  }
 }
@@ -577,11 +614,11 @@ function stepSmall(dt){
   if(e.type==='scale')e.vz-=dt*.17;if(e.type==='bubble')e.vz+=dt*.9;if(e.type==='ink')e.vz+=dt*.02;
   e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt}
  for(let i=scraps.length-1;i>=0;i--){const s=scraps[i];s.life-=dt;const fl=floorH(s.x,s.y)+.06;if(s.z>fl){s.z-=dt*.14;s.x+=(s.vx+.05*Math.sin(T*2+s.p))*dt;s.rot+=dt*1.5}s.vx*=Math.exp(-dt);if(s.life<=0)scraps.splice(i,1)}
- for(let i=food.length-1;i>=0;i--){const p=food[i];p.life-=dt;p.z-=dt*(p.z>3?.5:.14);p.x+=Math.sin(T*2+p.p)*.05*dt;if(p.life<=0||p.z<floorH(p.x,p.y)+.05)food.splice(i,1)}
+ for(let i=food.length-1;i>=0;i--){const p=food[i];p.life-=dt;p.z-=dt*(p.z>W.foodTop?.5:.14);p.x+=Math.sin(T*2+p.p)*.05*dt;if(p.life<=0||p.z<floorH(p.x,p.y)+.05)food.splice(i,1)}
 }
 function step(dt){
  T+=dt;stats.t=T;
- for(let i=0;i<schools.length;i++){const s=schools[i];s.t-=dt;if(s.t<0){s.t=rr(13,26);let bx=0,bs=-1e9;for(let n=0;n<5;n++){const x=rr(-4.3,4.3),sc=freeRoom(x,null)+rnd()*.8;if(sc>bs){bs=sc;bx=x}}s.x=bx;s.y=rr(.3,1.9);s.z=rr(1.15,2.55)}}
+ for(let i=0;i<schools.length;i++){const s=schools[i];s.t-=dt;if(s.t<0){s.t=rr(13,26);let bx=0,bs=-1e9;for(let n=0;n<5;n++){const x=rr(-W.schoolX,W.schoolX),sc=freeRoom(x,null)+rnd()*.8;if(sc>bs){bs=sc;bx=x}}s.x=bx;s.y=rr(.3,1.9);s.z=rr(...W.schoolZ)}}
  stepPairs(dt);stepClutches(dt);
  for(const f of fish){if(f.gone)continue;if(f.state==='held')stepHeld(f,dt);else if(f.state==='dead')stepDead(f,dt);else think(f,dt)}
  for(let i=fish.length-1;i>=0;i--)if(fish[i].gone){const g=fish[i];for(const o of fish){if(o.target===g)o.target=null;if(o.threat===g)o.threat=null;if(o.parent===g){o.parent=null;o.careT=0}}fish.splice(i,1)}

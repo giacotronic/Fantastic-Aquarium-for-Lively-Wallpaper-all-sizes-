@@ -8,13 +8,13 @@ import os
 HERE=os.path.dirname(os.path.abspath(__file__))
 S=bpy.context.scene
 T=os.environ.get('TEXDIR','/tmp/tex/')
-# layout: 32:9 is the original composition; for 16:9 the same scene is arranged on a narrower, taller stage
-WIDE=True
-SX=1.0 if WIDE else 0.62      # horizontal spacing of the arrangement
-ZS=1.0 if WIDE else 1.17      # height of wood and planting
-RS=1.0 if WIDE else 0.84      # size of rocks and large plants
-NS=1.0 if WIDE else 0.74      # number of scattered objects
-CAMD=18.0; CAMZ=2.05 if WIDE else 2.46; FW=12.0 if WIDE else 7.2; FH=FW*H/W
+# layout: 32:9 (12 x 3.375) and 16:9 (8 x 4.5) are two separately composed arrangements of the same elements
+WIDE=W/H>2.5
+SX=1.0 if WIDE else 2/3       # horizontal spacing of the ground relief
+ZS=1.0
+RS=1.0
+NS=1.0 if WIDE else 0.74
+CAMD=18.0; CAMZ=2.05 if WIDE else 2.6; FW=12.0 if WIDE else 8.0; FH=FW*H/W
 def num(n): return n if WIDE else max(1,int(round(n*NS)))
 
 def img(path,noncolor=False):
@@ -174,7 +174,6 @@ def rockmesh(seed,sub,m,rough=1.0):
     me=bpy.data.meshes.new('rk'); bm.to_mesh(me); bm.free(); me.materials.append(m); return me
 
 def rock(x,y,sx,sy,sz,seed,m=None,tilt=0.0,sink=0.35):
-    x*=SX; sx*=RS; sy*=RS; sz*=RS
     me=rockmesh(seed,7 if max(sx,sz)>0.7 else 6,m or rockM)
     # bake scale into mesh so the texture keeps its size
     me.transform(Matrix.Diagonal((sx,sy,sz,1)))
@@ -638,18 +637,26 @@ def skull(ox,oy,oz,sc):
     dome(*T(0.02,-0.19,0.74),0.026*sc,0.03*sc,ember,'hard')
     ptlight(T(0.02,-0.25,0.75),(1.0,0.28,0.08),0.35,0.02)
 
-def skeleton():
-    skull(3.25,1.15,ground_h(3.5,1.2)-0.07,0.9)
-    spine=[(4.2,1.7,1.72),(4.75,1.9,1.98),(5.35,2.0,1.96),(5.95,2.1,1.76),(6.6,2.2,1.55)]
-    path=tube(spine,0.095,0.06,bone,'hard',61,sides=18,rough=0.16)
-    for k,i in enumerate(range(3,len(path)-2,6)):
-        p=path[i]; h=p.z-0.55; w=1.0-0.035*k
-        dome(p.x,p.y,p.z-0.05,0.085,0.1,bone,'hard')
+def skeleton(ox=3.25,oy=1.15,k=1.0):
+    """k=1 at (3.25,1.15) is the 32:9 placement; other values move and scale the whole carcass"""
+    wide=(ox,oy,k)==(3.25,1.15,1.0)
+    z0w=0.655                                        # height of the 32:9 skull base
+    z0=ground_h(ox+0.25*k,oy+0.05*k)-0.07
+    def M(p):
+        if wide: return Vector(p)
+        return Vector((ox+(p[0]-3.25)*k,oy+(p[1]-1.15)*k,z0+(p[2]-z0w)*k))
+    skull(ox,oy,z0,0.9*k)
+    spine=[M(q) for q in [(4.2,1.7,1.72),(4.75,1.9,1.98),(5.35,2.0,1.96),(5.95,2.1,1.76),(6.6,2.2,1.55)]]
+    path=tube(spine,0.095*k,0.06*k,bone,'hard',61,sides=18,rough=0.16)
+    low=M((4.7,1.9,0.55)).z
+    for n,i in enumerate(range(3,len(path)-2,6)):
+        p=path[i]; h=p.z-low; w=(1.0-0.035*n)*k
+        dome(p.x,p.y,p.z-0.05*k,0.085*k,0.1*k,bone,'hard')
         # long neural spines, as only a fish has them
-        tube([p,p+Vector((0.09,0,0.30*w)),p+Vector((0.27,0,0.52*w))],0.032,0.002,bone,'hard',70+k,sides=8,rough=0.1)
+        tube([p,p+Vector((0.09*k,0,0.30*w)),p+Vector((0.27*k,0,0.52*w))],0.032*k,0.002,bone,'hard',70+n,sides=8,rough=0.1)
         for side in (-1,1):
-            tube([p,p+Vector((0.0,side*0.42,-0.03)),p+Vector((0.06,side*0.58,-h*0.45)),p+Vector((0.17,side*0.46,-h*0.82)),p+Vector((0.3,side*0.3,-h*0.95))],
-                 0.038,0.004,bone,'hard',80+k*2+side,sides=10,rough=0.1)
+            tube([p,p+Vector((0.0,side*0.42*k,-0.03*k)),p+Vector((0.06*k,side*0.58*k,-h*0.45)),p+Vector((0.17*k,side*0.46*k,-h*0.82)),p+Vector((0.3*k,side*0.3*k,-h*0.95))],
+                 0.038*k,0.004,bone,'hard',80+n*2+side,sides=10,rough=0.1)
 
 def ruins():
     def column(x,y,h,r,broken=True):
@@ -671,24 +678,37 @@ def ruins():
                 p_=i*n+k; s=i*n+(k+1)%n; F.append((p_,s,s+n,p_+n))
         F.append(tuple(range(m_*n,(m_+1)*n)))
         obj('col',meshfrom('col',V,F,stoneF,UV,smooth=False),'far')
-    column(-2.35,6.6,2.35,0.17,False); column(-1.35,6.6,2.35,0.17,False); column(-0.55,7.4,1.25,0.2); column(1.85,7.8,2.7,0.16); column(-3.7,7.8,1.7,0.2)
+    L=RUINS_WIDE if WIDE else RUINS_TALL
+    for c in L['columns']: column(*c)
     # arch
-    zt=ground_h(-1.85,6.5)-0.3+2.35
+    ax,ah=L['arch']
+    zt=ground_h(ax,6.5)-0.3+ah
     for k in range(11):
         a=math.pi*(k+0.5)/11
         if k in (8,9): continue
         me=rockmesh(200+k,4,stoneF,0.25); me.transform(Matrix.Diagonal((0.17,0.2,0.13,1)))
-        obj('ar',me,'far',(-1.85-0.58*math.cos(a),6.6,zt+0.52*math.sin(a)),Euler((0,a-math.pi/2,0)))
+        obj('ar',me,'far',(ax-0.58*math.cos(a),6.6,zt+0.52*math.sin(a)),Euler((0,a-math.pi/2,0)))
     # needle spires with faint lamps
     def spire(x,y,h,r):
         z=ground_h(x,6.5)-0.4
         tube([(x,y,z),(x+0.05,y,z+h*0.45),(x-0.04,y,z+h*0.75),(x+0.02,y,z+h)],r,0.015,stoneF,'far',int(abs(x*17)),sides=16,rough=0.42)
         for k in range(7):
             t=random.uniform(.15,.7); dome(x+random.uniform(-.4,.4)*r*(1-t),y-r*(1-t**0.8)*1.2,z+h*t,0.02,0.035,lamp,'far')
-    spire(0.55,9.2,3.5,0.46); spire(1.05,9.6,2.5,0.36); spire(0.05,9.8,2.1,0.34); spire(-5.1,8.8,2.9,0.5); spire(4.1,9.4,3.0,0.5); spire(6.3,8.5,2.2,0.4); spire(-6.9,9.5,3.4,0.5)
-    for (x,y,sx_,sz,seed) in [(-3.2,8.6,1.2,0.75,301),(2.8,8.2,1.0,0.65,302),(5.4,7.8,0.9,1.0,303),(-6.0,7.6,1.0,1.1,304),(-0.2,9.9,1.6,0.55,305)]:
+    for c in L['spires']: spire(*c)
+    for (x,y,sx_,sz,seed) in L['rocks']:
         me=rockmesh(seed,5,stoneF,1.2); me.transform(Matrix.Diagonal((sx_,0.6,sz,1))); obj('fr',me,'far',(x,y,ground_h(x,6.5)))
-    cluster(-4.0,6.9,9,0.8,cryC,'far',0.3); cluster(3.3,7.0,7,0.65,cryM,'far',0.25); cluster(1.0,8.2,5,0.45,cryG,'far',0.2)
+    for c,m in zip(L['clusters'],(cryC,cryM,cryG)): cluster(*c[:4],m,'far',c[4])
+
+RUINS_WIDE=dict(columns=[(-2.35,6.6,2.35,0.17,False),(-1.35,6.6,2.35,0.17,False),(-0.55,7.4,1.25,0.2),(1.85,7.8,2.7,0.16),(-3.7,7.8,1.7,0.2)],
+    arch=(-1.85,2.35),
+    spires=[(0.55,9.2,3.5,0.46),(1.05,9.6,2.5,0.36),(0.05,9.8,2.1,0.34),(-5.1,8.8,2.9,0.5),(4.1,9.4,3.0,0.5),(6.3,8.5,2.2,0.4),(-6.9,9.5,3.4,0.5)],
+    rocks=[(-3.2,8.6,1.2,0.75,301),(2.8,8.2,1.0,0.65,302),(5.4,7.8,0.9,1.0,303),(-6.0,7.6,1.0,1.1,304),(-0.2,9.9,1.6,0.55,305)],
+    clusters=[(-4.0,6.9,9,0.8,0.3),(3.3,7.0,7,0.65,0.25),(1.0,8.2,5,0.45,0.2)])
+RUINS_TALL=dict(columns=[(-1.9,6.6,2.75,0.17,False),(-0.9,6.6,2.75,0.17,False),(-0.2,7.4,1.6,0.2),(1.35,7.8,3.2,0.16),(-3.05,7.8,2.2,0.2)],
+    arch=(-1.4,2.75),
+    spires=[(0.4,9.2,3.75,0.46),(0.95,9.6,2.75,0.36),(-0.15,9.8,2.3,0.34),(-3.7,8.8,3.8,0.5),(2.9,9.4,4.0,0.5),(4.5,8.5,2.9,0.4),(-5.0,9.5,4.5,0.5)],
+    rocks=[(-2.2,8.6,1.2,1.0,301),(2.0,8.2,1.0,0.9,302),(3.8,7.8,0.9,1.35,303),(-4.3,7.6,1.0,1.45,304),(-0.1,9.9,1.5,0.75,305)],
+    clusters=[(-2.7,6.9,9,0.95,0.28),(2.3,7.0,7,0.8,0.24),(0.65,8.2,5,0.55,0.2)])
 
 def hexcolumns(x,y,n,hmin,hmax,r,m,seed):
     R=random.Random(seed)
@@ -709,7 +729,73 @@ def hexcolumns(x,y,n,hmin,hmax,r,m,seed):
         F.append(tuple(range(18,24)))
         obj('hx',meshfrom('hx',V,F,m,smooth=False),'hard')
 
+def build_tall():
+    """the 16:9 composition: frame 8 x 4.5 units - grotto left, carcass right, open water above the middle"""
+    mkkinds(); substrate()
+    g=ground_h
+    # ---- left: basalt, crystal grotto
+    hexcolumns(-4.3,1.95,14,0.85,2.3,0.17,basaltC,3)
+    rock(-3.05,1.7,0.86,0.66,0.82,11,basaltV,0.22,0.22); rock(-2.08,1.5,0.52,0.48,0.46,12,basaltC,-0.3,0.2); rock(-3.78,0.75,0.46,0.4,0.42,13,rockD,0.15,0.2)
+    rock(-1.55,0.7,0.30,0.28,0.22,14,rockM,0.1,0.25); rock(-2.8,0.25,0.30,0.26,0.19,15,rockD)
+    top=g(-3.0,1.7)+0.55
+    cluster(-2.95,1.35,17,1.55,cryC,'hard',0.33,((0.1,0.75,1.0),28),top-0.28)
+    cluster(-2.2,0.95,10,0.78,cryM,'hard',0.22,((1.0,0.12,0.7),11),g(-2.2,0.95)+0.12)
+    cluster(-3.7,0.4,8,0.55,cryM,'hard',0.18,((1.0,0.12,0.7),6),g(-3.7,0.4)+0.16)
+    cluster(-1.42,0.35,6,0.31,cryC,'hard',0.12,((0.1,0.75,1.0),2.5))
+    # ---- right: the skeleton of the leviathan
+    skeleton(1.92,1.15,0.86)
+    rock(3.92,1.35,0.55,0.5,0.5,21,basaltV,-0.2,0.25); rock(1.12,0.75,0.29,0.28,0.22,22,basaltC,0.2,0.2); rock(2.72,0.45,0.38,0.32,0.2,23,rockD,0.3,0.25); rock(4.12,0.2,0.42,0.36,0.34,24,rockM,0.05,0.25)
+    cluster(3.86,0.55,9,0.68,cryG,'hard',0.2,((0.15,1.0,0.55),7))
+    cluster(1.08,0.35,5,0.27,cryM,'hard',0.11,((1.0,0.12,0.7),2))
+    ptlight((1.92+1.45*0.86,1.1,1.22),(0.2,0.8,1.0),6.0,0.2)
+    # ---- middle distance
+    rock(-0.3,4.35,0.68,0.45,0.44,31,basaltC,0.2,0.25); rock(0.52,3.9,0.34,0.3,0.25,32,basaltV); rock(-1.05,3.7,0.28,0.28,0.2,33,rockD)
+    cluster(-0.12,4.0,9,0.72,cryG,'hard',0.23,((0.15,1.0,0.6),7),g(-0.12,4.0)+0.12)
+    # pebbles
+    pm=[rockmesh(100+i,3,peb[i%3],0.7) for i in range(9)]
+    for i in range(2100):
+        x=random.uniform(-5.2,5.2); y=random.uniform(-1.4,4.8); s=sandness(x,y); edge=0.05<s<0.95
+        if s>0.9 and random.random()<0.88: continue
+        r=random.lognormvariate(math.log(0.024),0.45)*(1.9 if edge else 1)
+        if random.random()<0.004: r*=3.5
+        obj('p',random.choice(pm),'hard',(x,y,g(x,y)-0.05*s+r*0.25),Euler((random.uniform(-.4,.4),random.uniform(-.4,.4),random.uniform(0,6.3))),(r*random.uniform(.8,1.5),r,r*random.uniform(.45,.8)))
+    for i in range(2600):
+        x=random.uniform(-2.2,3.4); y=random.uniform(-1.4,3.5); r=random.lognormvariate(math.log(0.0085),0.5)
+        obj('g',random.choice(pm),'hard',(x,y,g(x,y)-0.05*sandness(x,y)+r*0.2),Euler((0,0,random.uniform(0,6.3))),(r*1.3,r,r*.7))
+    moss=[grad_mat('mossC',(0.002,0.02,0.025),(0.008,0.09,0.10),(0.1,0.9,0.8),1.3,0.8),grad_mat('mossV',(0.015,0.003,0.03),(0.09,0.02,0.14),(0.85,0.25,1.0),1.3,0.8)]
+    mm=[[bladeleaf(m,0.075,0.016,0.2,random.uniform(0,.5),'lance',0,2,5,k) for k in range(5)] for m in moss]
+    for i in range(1100):
+        x=random.uniform(-4.8,4.8); y=random.uniform(-1.2,3.0); v=noise.noise(Vector((x*1.1,y*1.3,21)))
+        if v<0.12 or sandness(x,y)>0.25: continue
+        z=g(x,y); k=0 if noise.noise(Vector((x*0.45,y*0.45,4)))>0 else 1
+        for j in range(11):
+            obj('c',random.choice(mm[k]),'hard',(x+random.gauss(0,.05),y+random.gauss(0,.05),z+random.uniform(-.01,.025)),Euler((random.uniform(.6,1.55),random.uniform(-.4,.4),random.uniform(0,6.3))),(random.uniform(.6,1.2),)*3,0.04)
+    # ---- reef life
+    branchcoral(-1.82,1.05,0.84,corR,'mid',seed=1); branchcoral(-3.66,1.3,0.74,corV,'mid',z=g(-3.42,1.3)+0.3,seed=2)
+    branchcoral(1.0,1.9,0.64,corV,'mid',seed=3); branchcoral(3.45,0.95,0.68,corR,'mid',z=g(3.45,0.95)+0.15,seed=4)
+    branchcoral(-1.0,3.45,0.64,corP,'mid',seed=5); branchcoral(0.66,3.65,0.52,corR,'mid',seed=6)
+    fan(-1.3,2.5,1.15,corP,'mid',seed=7); fan(1.1,4.2,1.0,corV,'mid',seed=9); fan(-3.95,0.55,0.82,corR,'mid',z=g(-3.95,.55)+0.28,seed=4)
+    anemone(-1.0,0.45,0.2,0.34,anemA,'mid',85); anemone(1.9,0.1,0.17,0.28,anemB,'mid',70); anemone(-2.65,-0.05,0.13,0.21,anemC,'mid',55)
+    anemone(0.92,1.25,0.12,0.2,anemC,'mid',50); anemone(0.28,3.35,0.17,0.3,anemB,'mid',60,g(.28,3.35)+0.1); anemone(3.65,-0.2,0.18,0.31,anemA,'mid',60)
+    sponge(-2.0,2.45,9,1.12,'mid'); sponge(1.75,3.0,7,0.98,'mid'); sponge(-3.85,-0.15,5,0.55,'mid'); sponge(3.0,0.1,4,0.4,'mid')
+    mushrooms(-3.28,0.05,12,0.42,shroomC,'mid',0.2); mushrooms(0.75,2.45,9,0.42,shroomV,'mid',0.15)
+    mushrooms(4.08,0.85,8,0.64,shroomC,'mid',0.14,g(3.92,1.35)+0.12); mushrooms(-0.56,0.15,6,0.17,shroomV,'mid',0.12); mushrooms(0.5,3.6,8,0.35,shroomC,'mid',0.14,g(.52,3.9)+0.08)
+    braincoral(-0.38,1.5,0.17,(0.10,0.03,0.17),(0.2,0.9,1.0),'bcA','mid'); braincoral(2.45,-0.15,0.19,(0.16,0.025,0.05),(1.2,0.4,0.1),'bcB','mid'); braincoral(-1.5,1.75,0.23,(0.02,0.09,0.09),(0.8,0.25,1.0),'bcC','mid')
+    # foreground tufts
+    for (x,y,n,a,b,m) in [(-4.12,-0.3,36,0.35,1.25,kelpP),(-0.7,-0.45,13,0.12,0.3,kelpT),(1.55,-0.35,14,0.12,0.34,kelpP),(4.15,-0.45,34,0.35,1.3,kelpT),(0.8,2.2,18,0.2,0.55,kelpT),(-2.45,2.8,26,0.3,0.95,kelpP)]:
+        vallis(x,y,n,a,b,m,'mid',0.045,0.18)
+    # tall kelp forests at the edges
+    for (x,y,n,a,b,m,w,sp) in [(-4.55,3.6,48,2.5,5.2,kelpT,0.12,0.32),(-3.55,4.6,34,2.2,4.3,kelpP,0.11,0.3),(-1.9,4.9,22,1.4,3.1,kelpT,0.09,0.26),(1.55,5.1,20,1.5,3.2,kelpP,0.09,0.25),(4.55,3.7,52,2.5,5.3,kelpP,0.12,0.34),(3.45,4.9,30,2.1,4.4,kelpT,0.1,0.3),(-2.65,5.4,20,1.3,2.9,kelpD,0.1,0.3),(2.45,5.6,20,1.3,3.1,kelpD,0.1,0.3)]:
+        vallis(x,y,n,a,b,m,'back',w,sp)
+    for (x,y,h,m) in [(-2.45,4.0,1.75,corV),(2.15,4.4,1.62,corP),(-1.27,5.0,1.3,corR),(3.05,3.9,1.55,corV)]:
+        fan(x,y,h,m,'back',seed=int(h*31))
+    # ---- far away
+    ruins()
+    for (x,y,n,a,b) in [(-5.0,7.4,26,2.1,4.3),(-3.1,7.0,14,1.3,2.9),(3.45,6.9,18,1.6,3.6),(5.15,7.6,26,2.3,4.4),(1.8,7.4,9,0.9,2.0)]:
+        vallis(x,y,n,a,b,kelpD,'far',0.13,0.5)
+
 def build():
+    if not WIDE: return build_tall()
     mkkinds(); substrate()
     # ---- left: basalt, crystal grotto
     hexcolumns(-6.35,1.95,14,0.65,1.75,0.17,basaltC,3)
@@ -789,6 +875,11 @@ LIGHTS=[light('SUN',(0,0,9),(math.radians(24),math.radians(-18),0),2.1,(0.55,0.7
  light('AREA',(0,-4,2.5),(math.radians(88),0,0),30,(0.4,0.5,0.95),shape='RECTANGLE',size=14,size_y=2),
  light('AREA',(-3,7.5,4.2),(math.radians(-52),0,0),130,(0.1,0.75,0.85),shape='RECTANGLE',size=7,size_y=1),
  light('AREA',(4,7.5,4.2),(math.radians(-52),0,0),120,(0.55,0.25,1.0),shape='RECTANGLE',size=6,size_y=1)]
+if not WIDE:
+    # same lighting recipe, pulled inwards and slightly higher for the taller frame
+    areas=[((-2.45,0.4,5.1),50,(1.0,0.7)),((0.5,0.9,5.1),115,(1.4,0.9)),((2.9,0.2,5.1),78,(1.0,0.7)),((0,-4,2.8),24,(10,2.4)),((-2.0,7.5,4.8),120,(5.0,1.2)),((2.7,7.5,4.8),110,(4.4,1.2))]
+    for o,(loc,e,(sx_,sy_)) in zip(LIGHTS[1:],areas):
+        o.location=loc; o.data.energy=e; o.data.size=sx_; o.data.size_y=sy_
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True
 bg=w.node_tree.nodes['Background']; bg.inputs['Color'].default_value=(0.014,0.035,0.075,1); bg.inputs['Strength'].default_value=1.2
 
@@ -832,5 +923,5 @@ for lay in LAYERS:
             else:
                 o.hide_render=(PASS!='beauty' and n!=lay)
                 o.visible_camera=(n==lay)
-    S.render.filepath=f'{HERE}/out/{lay}_{PASS}.png'; t=time.time()
+    S.render.filepath=os.path.join(os.environ.get('SCENEOUT') or os.path.join(HERE,'out' if WIDE else 'out16'),f'{lay}_{PASS}.png'); t=time.time()
     bpy.ops.render.render(write_still=True); print('DONE',lay,PASS,round(time.time()-t),flush=True)

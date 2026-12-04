@@ -4,19 +4,24 @@
 
 | Wallpaper | What you see | Sizes |
 |---|---|---|
-| **[Monster Aquarium](#monster-aquarium)** (new) | A fantasy deep sea where predators and prey hunt, flee, mate and raise their young | 5120 × 1440, 3840 × 1080 (32:9) |
+| **[Monster Aquarium](#monster-aquarium)** (new) | A fantasy deep sea where predators and prey hunt, flee, mate and raise their young | 5120 × 1440, 3840 × 1080 (32:9), 1920 × 1080 (16:9) |
 | **[Aquarium](#aquarium)** | A planted freshwater tank with tetras and angelfish | 5120 × 1440, 3840 × 1080 (32:9), 1920 × 1080 (16:9) |
 
 [Deutsch](#deutsch)
 
 ## Monster Aquarium
 
-![Preview Monster Aquarium](docs/monster-preview.gif)
+![Preview Monster Aquarium 32:9](docs/monster-preview.gif)
+
+![Preview Monster Aquarium 16:9](docs/monster-preview-16x9.gif)
 
 | Resolution | Also called | Screen | Download |
 |---|---|---|---|
 | **5120 × 1440** | Dual QHD (DQHD) | 32:9 | **[⬇ Monster_Aquarium_32x9_5120x1440_Lively.zip](release/Monster_Aquarium_32x9_5120x1440_Lively.zip)** |
 | **3840 × 1080** | Dual Full HD | 32:9 | **[⬇ Monster_Aquarium_32x9_3840x1080_Lively.zip](release/Monster_Aquarium_32x9_3840x1080_Lively.zip)** |
+| **1920 × 1080** | Full HD | 16:9 (laptops, monitors) | **[⬇ Monster_Aquarium_16x9_1920x1080_Lively.zip](release/Monster_Aquarium_16x9_1920x1080_Lively.zip)** |
+
+The 16:9 version is not a crop: crystal grotto, skeleton and ruins are rearranged for the taller frame and rendered separately, with slightly smaller and fewer animals.
 
 Four ranks, each preying on those below (and sometimes on the young or unwary above):
 
@@ -27,7 +32,7 @@ Four ranks, each preying on those below (and sometimes on the young or unwary ab
 | 2 | **Blade hunter** (Klingenjäger): a fast, long-jawed chaser |
 | 1 | **Prism schoolers, ember shrimps, spike puffers, ink ghosts** (Prismenschwärmer, Glutgarnele, Stachelkugel, Tintengeist) |
 
-- About 36 animals, paced to be calm: only one hunt at a time, roughly every half minute
+- About 36 animals in 32:9 and about 30 in 16:9, paced to be calm: only one hunt at a time, roughly every half minute
 - Prey fights back: schools scatter, shrimps flick away, puffers inflate, ink ghosts blind the hunter with ink, many hide in crevices
 - Courtship, guarded clutches, hatching and young that follow their parents; every few minutes a visitor arrives from the open sea to court the nightmare fish
 - The population regulates itself: surplus young of the large species move out, and newcomers arrive when a species runs low
@@ -73,14 +78,15 @@ Pick the one that matches your screen. The 16:9 version is not a crop: the lands
 
 ### Monster Aquarium
 - Creatures and landscape are original 3D models, built procedurally and path traced with Blender (Cycles), then animated live
-- The landscape is rendered at 5120 × 1440; the 3840 × 1080 version is scaled down from that render
+- 32:9: the landscape is rendered at 5120 × 1440; the 3840 × 1080 version is scaled down from that render
+- 16:9: its own composition, rendered at 2560 × 1440 and scaled down to 1920 × 1080
 - Default maximum render width equals the version's width; `?tempo=70` changes the pace in a browser
 
 All versions of both wallpapers: other aspect ratios are cropped (a 16:10 laptop loses a strip left and right), capped at 30 fps, work offline. In a browser, `?fps=60` and `?width=…` change frame rate and maximum render width.
 
 ## Known limitations
 - Fish turning straight towards the viewer look less convincing than in side view.
-- Monster Aquarium is not yet available for 16:9, and large fish occasionally pass in front of one another.
+- Large fish in the Monster Aquarium occasionally pass in front of one another.
 - Performance has not been benchmarked on graphics hardware. Feedback via *Issues* is welcome.
 
 ## Licence
@@ -98,9 +104,12 @@ Eine fantastische Tiefsee, in der Räuber und Beute jagen, fliehen, sich paaren 
 |---|---|---|---|
 | **5120 × 1440** | Dual QHD (DQHD) | 32:9 | **[⬇ ZIP für 5120 × 1440](release/Monster_Aquarium_32x9_5120x1440_Lively.zip)** |
 | **3840 × 1080** | Dual Full HD | 32:9 | **[⬇ ZIP für 3840 × 1080](release/Monster_Aquarium_32x9_3840x1080_Lively.zip)** |
+| **1920 × 1080** | Full HD | 16:9 (Laptops, Monitore) | **[⬇ ZIP für 1920 × 1080](release/Monster_Aquarium_16x9_1920x1080_Lively.zip)** |
+
+Die 16:9-Fassung ist kein Ausschnitt: Kristallgrotte, Skelett und Ruinen sind für das höhere Bild neu angeordnet und eigens gerendert, die Tiere etwas kleiner und weniger zahlreich.
 
 - **Vier Rangstufen:** Albtraumfisch ▸ Laternenschlund ▸ Klingenjäger ▸ Prismenschwärmer, Glutgarnele, Stachelkugel, Tintengeist
-- Rund 36 Tiere in ruhigem Rhythmus: immer nur eine Jagd, etwa jede halbe Minute
+- Rund 36 Tiere in 32:9 und rund 30 in 16:9, in ruhigem Rhythmus: immer nur eine Jagd, etwa jede halbe Minute
 - Die Beute wehrt sich: Schwärme stieben auseinander, Garnelen schnellen weg, Kugelfische blähen sich auf, Tintengeister blenden den Jäger mit Tinte
 - Balz, bewachte Gelege, Schlupf und Jungtiere, die ihren Eltern folgen; alle paar Minuten kommt Besuch aus dem offenen Meer zum Albtraumfisch
 - In Lively unter *Anpassen*: **Tempo** (40–150 %), Nachtlicht, Info
@@ -126,7 +135,7 @@ Ein Klick streut Futter (sofern Mauseingaben das Wallpaper erreichen). Nachtlich
 
 ### Grenzen
 - Andere Seitenverhältnisse werden beschnitten (bei 16:10-Laptops fällt links und rechts ein Streifen weg).
-- Das Monster Aquarium gibt es noch nicht für 16:9; große Fische schieben sich gelegentlich voreinander.
+- Im Monster Aquarium schieben sich große Fische gelegentlich voreinander.
 - In der DQHD-Version des Aquariums stammt der ferne, weichgezeichnete Hintergrund aus dem Rendering in 3840 × 1080.
 - Frontal drehende Fische wirken weniger überzeugend als in der Seitenansicht.
 - Die Leistung ist nicht auf Grafikhardware gemessen.

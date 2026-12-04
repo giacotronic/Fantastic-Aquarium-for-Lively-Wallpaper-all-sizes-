@@ -1,7 +1,7 @@
-// headless test of the ecosystem, times given in wallpaper seconds: node test_ecosystem.js MINUTES SEEDS
-const make=require('./ecosystem.js');const MIN=+process.argv[2],SEEDS=+process.argv[3],PACE=.72;
+// headless test of the ecosystem, times given in wallpaper seconds: node test_ecosystem.js MINUTES SEEDS [wide|tall]
+const make=require('./ecosystem.js');const MIN=+process.argv[2],SEEDS=+process.argv[3],LAYOUT=process.argv[4]||'wide',PACE=.72;
 const H=['stalk','chase','strike','recover','gulp','chew','gag'];
-for(let s=1;s<=SEEDS;s++){const E=make(s*7919),dt=1/30*PACE,sp=Object.keys(E.SP),lo={},hi={},sum={};
+for(let s=1;s<=SEEDS;s++){const E=make(s*7919,LAYOUT),dt=1/30*PACE,sp=Object.keys(E.SP),lo={},hi={},sum={};
  let n=0,tot=0,totHi=0,hunt=0,multi=0,gap=0,gapMax=0,love=0,eggs=0,young=0,quiet=0,qMax=0,giants=[0,0,0,0,0],flee=0,nan=0,meals=0,prevM=0,spd=0,ns=0;
  for(let i=0;i<MIN*60*30;i++){E.step(dt);if(i%15)continue;n++;
   for(const k of sp){const c=E.count(k);lo[k]=Math.min(lo[k]??1e9,c);hi[k]=Math.max(hi[k]??0,c);sum[k]=(sum[k]||0)+c}

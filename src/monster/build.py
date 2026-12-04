@@ -2,11 +2,16 @@ import numpy as np, cv2, io, base64, json, sys, os
 from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0,HERE)
+if (len(sys.argv)>1 and int(sys.argv[1]) not in (5120,3840)): os.environ.setdefault('SCENEOUT',os.path.join(HERE,'scene','out16',''))
 from comp import load, water, fogged, over, O
-# usage: python3 -B build.py [WIDTH]
+# usage: python3 -B build.py [WIDTH]      5120 or 3840: 32:9   ·   1920 (or any other): 16:9
+# the 16:9 build reads its landscape renders from SCENEOUT (default scene/out16/)
 W=int(sys.argv[1]) if len(sys.argv)>1 else 5120
-H=W*9//32
-K=(W/12)/320
+# 5120 and 3840 are the 32:9 tank; every other width builds the 16:9 tank
+TALL=W not in (5120,3840)
+H=W*9//16 if TALL else W*9//32
+FW=8 if TALL else 12
+K=(W/FW)/320
 def b64(im,fmt,**kw):
     b=io.BytesIO(); im.save(b,fmt,**kw); print(fmt,im.size,len(b.getvalue())//1024,'kB')
     return f'data:image/{fmt.lower()};base64,'+base64.b64encode(b.getvalue()).decode()
@@ -21,7 +26,8 @@ A={}
 def glowmap(n,w,h):
     g=load(n+'_glow.png'); g=cv2.resize(g,(w,h),interpolation=cv2.INTER_AREA)
     return (g[...,:3]*g[...,3:]).astype(np.float32)
-GW,GH=2560,720
+GW,GH=(1280,720) if TALL else (2560,720)
+PPU=(GW/FW)/(2560/12)                       # glow pixels per world unit, relative to the 32:9 build
 far,_=fogged('far','far_data.png',W,H,0.22,load('far_glow.png'))
 bg=over(water(W,H),far)
 bg=cv2.GaussianBlur(bg,(0,0),3.2*K)
@@ -43,7 +49,7 @@ for i,n in enumerate(['hard','back','mid'],1):
     rgba=np.dstack([rgb,a[...,0]]).astype(np.float32)
     A[f'c{i}']=b64(u8(rgba),'WEBP',quality=90,alpha_quality=92,method=5)
     k=np.ones((5,5),np.uint8)
-    jump=((cv2.dilate(d[...,0],k)-cv2.erode(d[...,0],k))>0.028*2560/d.shape[1]).astype(np.float32)
+    jump=((cv2.dilate(d[...,0],k)-cv2.erode(d[...,0],k))>0.028*(2560/12)/(d.shape[1]/FW)).astype(np.float32)
     jump=np.clip(cv2.GaussianBlur(cv2.dilate(jump,np.ones((3,3),np.uint8)),(0,0),1.0),0,1)
     dd=d.copy(); dd[...,2]=d[...,2]*(1-jump)
     A[f'd{i}']=b64(u8(dd),'PNG',optimize=True)
@@ -52,10 +58,10 @@ for i,n in enumerate(['hard','back','mid'],1):
     zz=cv2.resize(d[...,0],(GW,GH))*16-3
     att=np.exp(-np.clip(zz-0.9,0,None)*0.085)[...,None]
     vis=vis*(1-la)+glowmap(n,GW,GH)*att*la
-halo=cv2.GaussianBlur(vis,(0,0),4)*0.55+cv2.GaussianBlur(vis,(0,0),17)*0.8+cv2.GaussianBlur(vis,(0,0),55)*0.55
-halo=cv2.resize(halo+vis*0.35,(1280,360),interpolation=cv2.INTER_AREA)
+halo=cv2.GaussianBlur(vis,(0,0),4*PPU)*0.55+cv2.GaussianBlur(vis,(0,0),17*PPU)*0.8+cv2.GaussianBlur(vis,(0,0),55*PPU)*0.55
+halo=cv2.resize(halo+vis*0.35,((960,540) if TALL else (1280,360)),interpolation=cv2.INTER_AREA)
 A['halo']=b64(u8(halo),'JPEG',quality=88)
-u8(prev).save(HERE+'/out/static.png')
+u8(prev).save(HERE+('/out/static16.png' if TALL else '/out/static.png'))
 # ---------- creatures ----------
 NAMES=['horror','maw','blade','squid','puffer','prism','shrimp']
 S,SH=4096,2048
