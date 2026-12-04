@@ -1,6 +1,6 @@
-import numpy as np, cv2, sys
+import numpy as np, cv2, sys, os
 from PIL import Image
-O='/tmp/scene/out/'
+O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out','')
 def load(n): return np.array(Image.open(O+n).convert('RGBA')).astype(np.float32)/255
 def water(w,h):
     y=np.linspace(0,1,h)[:,None]; x=np.linspace(0,1,w)[None,:]
@@ -15,7 +15,14 @@ CAMD=18
 def fogged(name,data,w,h,extra=0.0):
     b=load(name+'_beauty.png'); b=cv2.resize(b,(w,h),interpolation=cv2.INTER_AREA)
     if data is None: return b,None
-    d=load(data); d=cv2.resize(d,(w,h),interpolation=cv2.INTER_NEAREST)
+    d=load(data)
+    # take depth only from solid pixels and spread it outwards, so soft edges get the fog of their object
+    valid=cv2.erode((d[...,3]>0.95).astype(np.uint8),np.ones((3,3),np.uint8))>0
+    _,lab=cv2.distanceTransformWithLabels((~valid).astype(np.uint8),cv2.DIST_L2,3,labelType=cv2.DIST_LABEL_PIXEL)
+    idx=np.zeros(lab.max()+1,np.int64); flat=np.flatnonzero(valid.ravel()); idx[lab.ravel()[flat]]=flat
+    near=d.reshape(-1,4)[idx[lab.ravel()]].reshape(d.shape)
+    near[valid]=d[valid]
+    d=cv2.resize(near,(w,h),interpolation=cv2.INTER_LINEAR)
     z=d[...,0]*16-3   # metres behind front plane
     f=1-np.exp(-np.clip(z-0.6,0,None)*0.11-extra)
     wc=water(w,h)

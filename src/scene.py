@@ -4,6 +4,8 @@ args=sys.argv[sys.argv.index('--')+1:]
 W,H,SPP,LAYERS,PASS=int(args[0]),int(args[1]),int(args[2]),args[3].split(','),args[4]
 random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True)
+import os
+HERE=os.path.dirname(os.path.abspath(__file__))
 S=bpy.context.scene
 T='/tmp/tex/'
 CAMD=18.0; CAMZ=2.05; FW=12.0; FH=FW*9/32
@@ -441,5 +443,5 @@ for lay in LAYERS:
                 # other layers still cast shadows/light but are invisible to the camera
                 o.hide_render=(PASS=='data' and n!=lay)
                 o.visible_camera=(n==lay)
-    S.render.filepath=f'/tmp/scene/out/{lay}_{PASS}.png'; t=time.time()
+    S.render.filepath=f'{HERE}/out/{lay}_{PASS}.png'; t=time.time()
     bpy.ops.render.render(write_still=True); print('DONE',lay,PASS,round(time.time()-t),flush=True)

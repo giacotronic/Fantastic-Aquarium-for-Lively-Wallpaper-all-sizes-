@@ -1,5 +1,9 @@
 from PIL import Image
 import numpy as np, cv2, json
+import os, sys
+# usage: python3 sprites.py [width]   (3840 or 5120)
+W=int(sys.argv[1]) if len(sys.argv)>1 else 3840
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'sprites',f'{W}x{W*9//32}'); os.makedirs(OUT,exist_ok=True)
 C='/tmp/fish/cut/'; 
 # (name, file, flipToFaceRight, rotation_deg, component_index)
 L=[('card1','card_26863890',True,0,0),('card2','card_26863889',True,0,0),('card3','card_26863891',True,0,0),('card4','card_26863891',True,17,1),('card5','card_5970486',False,0,0),
@@ -32,7 +36,7 @@ for n,f,flip,rot,ci in L:
     if flip: im=im.transpose(Image.FLIP_LEFT_RIGHT)
     if rot: im=im.rotate(rot,resample=Image.BICUBIC,expand=True)
     bb=Image.fromarray(((np.array(im)[...,3]>20)*255).astype(np.uint8)).getbbox(); im=im.crop(bb)
-    mx=640 if n.startswith('ang') else 400
+    mx=(960 if W>3840 else 640) if n.startswith('ang') else (640 if W>3840 else 400)
     s=min(1,mx/max(im.size)); im=im.resize((round(im.width*s),round(im.height*s)),Image.LANCZOS)
-    P=Image.new('RGBA',(im.width+8,im.height+8)); P.paste(im,(4,4)); P.save(f'/tmp/fish/sprites/{n}.png')
+    P=Image.new('RGBA',(im.width+8,im.height+8)); P.paste(im,(4,4)); P.save(f'{OUT}/{n}.png')
     print(n,P.size)

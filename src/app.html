@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aquarium 32:9</title>
+<title>Aquarium 32:9 – __WIDTH__ × __HEIGHT__</title>
 <style>
 html,body{margin:0;height:100%;background:#041416;overflow:hidden}
 canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:block}
@@ -49,13 +49,14 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 const LAYERS=`
 uniform sampler2D uC1,uD1,uC2,uD2,uC3,uD3;
 /* returns premultiplied colour of one layer, displaced by the current; z = metres behind front glass */
+vec2 gQ;
 void layer(sampler2D C,sampler2D D,vec2 uv,float amp,out vec4 col,out float z,out float up){
  vec3 d0=texture(D,vec2(uv.x,1.-uv.y)).rgb; float sw=d0.g;
  float z0=d0.r*16.-3.;
  float gust=.65+.35*sin(uT*.23+uv.x*5.)+.18*sin(uT*.57-uv.x*11.);
  float o=pow(sw,1.5)*gust*(sin(uT*.85+uv.x*23.+z0*2.1+uv.y*3.)+.45*sin(uT*1.9+uv.y*31.+uv.x*57.));
  vec2 q=uv-vec2(o*amp,o*amp*.35*sin(uv.x*91.));
- q.y=1.-q.y; col=texture(C,q); vec3 d=texture(D,q).rgb; z=d.r*16.-3.; up=d.b;
+ q.y=1.-q.y; gQ=q; col=texture(C,q); vec3 d=texture(D,q).rgb; z=d.r*16.-3.; up=d.b;
 }`;
 const FS_CAUS=`#version 300 es
 precision highp float; uniform float uT; in vec2 vUv; out vec4 o;
@@ -72,6 +73,14 @@ const FS_SCENE=`#version 300 es
 ${COMMON}${LAYERS}
 uniform sampler2D uBg;
 in vec2 vUv; out vec4 o;
+/* the 8 bit depth is too coarse for the sandy floor: average along the slope so the caustics do not break into stripes */
+float smoothZ(sampler2D D,float z,float up,float a){
+ if(a<.002||up<.3) return z;
+ float r=(z+3.)/16., s=r, n=1., ty=1./float(textureSize(D,0).y);
+ for(int i=0;i<6;i++){ float off=(i<3?1.:-1.)*(1.2+2.1*float(i%3));
+   vec3 t=texture(D,gQ+vec2(0.,off*ty)).rgb; if(t.b>.3&&abs(t.r-r)<.03){s+=t.r;n+=1.;} }
+ return s/n*16.-3.;
+}
 vec3 lit(vec4 c,float z,float up){
  if(c.a<.002) return c.rgb;
  float s=(CAMD+z)/CAMD;
@@ -90,15 +99,16 @@ void main(){
  uv+=wob;
  vec3 col=texture(uBg,vec2(uv.x+wob.x*3.,1.-uv.y-wob.y*3.)).rgb;
  vec4 c[3]; float z[3]; float u[3];
- layer(uC1,uD1,uv,0.,c[0],z[0],u[0]);
- layer(uC2,uD2,uv,.0050,c[1],z[1],u[1]);
- layer(uC3,uD3,uv,.0040,c[2],z[2],u[2]);
+ float zc[3];
+ layer(uC1,uD1,uv,0.,c[0],z[0],u[0]); zc[0]=smoothZ(uD1,z[0],u[0],c[0].a);
+ layer(uC2,uD2,uv,.0050,c[1],z[1],u[1]); zc[1]=smoothZ(uD2,z[1],u[1],c[1].a);
+ layer(uC3,uD3,uv,.0040,c[2],z[2],u[2]); zc[2]=smoothZ(uD3,z[2],u[2],c[2].a);
  int i0=0,i1=1,i2=2,tmp;
  if(z[i0]<z[i1]){tmp=i0;i0=i1;i1=tmp;}
  if(z[i1]<z[i2]){tmp=i1;i1=i2;i2=tmp;}
  if(z[i0]<z[i1]){tmp=i0;i0=i1;i1=tmp;}
  int ord[3]=int[3](i0,i1,i2);
- for(int n=0;n<3;n++){int k=ord[n]; col=col*(1.-c[k].a)+lit(c[k],z[k],u[k]);}
+ for(int n=0;n<3;n++){int k=ord[n]; col=col*(1.-c[k].a)+lit(c[k],zc[k],u[k]);}
  /* light shafts */
  vec2 r=vec2(uv.x*FW - (1.-uv.y)*1.5, uv.y);
  float sh=noise(vec2(r.x*2.1+uT*.11,uT*.05))*noise(vec2(r.x*5.3-uT*.17,3.+uT*.07));
@@ -340,7 +350,7 @@ async function main(){
  function resize(){
   const dpr=window.devicePixelRatio||1,ww=innerWidth,wh=innerHeight,cw=Math.max(ww,wh*32/9),ch=cw*9/32;
   canvas.style.width=cw+'px';canvas.style.height=ch+'px';
-  const w=Math.round(Math.min(cw*dpr,+params.get('width')||3840)),h=Math.round(w*9/32);
+  const w=Math.round(Math.min(cw*dpr,+params.get('width')||__WIDTH__)),h=Math.round(w*9/32);
   if(w===W)return;W=canvas.width=w;H=canvas.height=h;
   gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,rt);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);

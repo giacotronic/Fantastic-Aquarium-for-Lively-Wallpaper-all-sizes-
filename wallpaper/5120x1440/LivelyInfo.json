@@ -1,0 +1,14 @@
+{
+ "AppVersion": "2.2.1.0",
+ "Title": "Aquarium 32:9 (5120 x 1440)",
+ "Thumbnail": "thumbnail.jpg",
+ "Preview": "preview.gif",
+ "Desc": "Photorealistic, real-time simulated planted aquarium for 32:9 screens, 5120 x 1440 (Dual QHD / DQHD). No video.",
+ "Author": "giacotronic",
+ "License": "LICENSE.txt",
+ "Contact": "https://github.com/giacotronic/Aquarium-32x9-for-Lively-Wallpaper",
+ "Type": 1,
+ "FileName": "index.html",
+ "Arguments": null,
+ "IsAbsolutePath": false
+}
