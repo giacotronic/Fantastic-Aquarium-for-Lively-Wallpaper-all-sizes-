@@ -1,4 +1,6 @@
-# Aquarium — a living wallpaper for 32:9 and 16:9 screens
+# Fantastic Aquarium for Lively Wallpaper (all sizes)
+
+**A living wallpaper for 32:9 and 16:9 screens.**
 
 ![Preview 32:9](docs/preview.gif)
 

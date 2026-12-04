@@ -14,7 +14,7 @@ I made a planted freshwater aquarium for super-ultrawide and regular 16:9 screen
 - Night light switch in Lively's Customise panel
 - Free, open source (code MIT, images CC BY-SA 4.0)
 
-Download: https://github.com/giacotronic/Aquarium-32x9-for-Lively-Wallpaper
+Download: https://github.com/giacotronic/Fantastic-Aquarium-for-Lively-Wallpaper
 
 Other aspect ratios are cropped. I'd be glad to hear how it performs on your hardware.
 
